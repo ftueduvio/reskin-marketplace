@@ -134,7 +134,7 @@ export function ExploreMarketplace({
       if (selectedVolumes.length > 0 && !selectedVolumes.includes(product.volume_tier)) {
         return false;
       }
-      if (product.price > maxBudget) return false;
+      if (maxBudget < 500_000 && product.price > maxBudget) return false;
       if (onlyVerified && !product.is_verified) return false;
       if (onlyHighMatch && compatibility.score < 90) return false;
 

@@ -127,7 +127,7 @@ async function main() {
   ]);
 
   const { rows: availProds } = await db.query(`select count(*)::int as c from public.products where status = 'available'`);
-  assert.equal(availProds[0].c, 12, 'Expected 12 available seeded products');
+  assert.equal(availProds[0].c, 50, 'Expected 50 available seeded products');
   await checkBalanced('after seed');
 
   // 2. Reverse Wishlist + Trigger bắn thông báo khi có sản phẩm mới khớp Watchlist

@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getViewer } from '@/lib/data/viewer';
@@ -39,6 +41,30 @@ interface AssistantResponsePayload {
   readonly reply: string;
   readonly source: 'gemini' | 'domain';
   readonly suggestedProducts: readonly AssistantSuggestedProduct[];
+}
+
+const FALLBACK_KNOWLEDGE = [
+  'Kiến thức nền tảng ReSkin: Không dùng AHA/BHA hoặc Benzoyl Peroxide chung buổi với Retinoids; chỉ dùng Retinoids buổi tối (PM); Vitamin C + Niacinamide nên chờ 15–20 phút hoặc tách sáng/tối.',
+  'PAO: Chặn đăng hàng hết hạn HSD/PAO; son kem/cushion chỉ duyệt nguyên seal hoặc mới swatch 1–2 lần (90–95%).',
+  'Chính sách giao dịch: Tích Xanh 3 Điểm (ảnh kiểm chứng dung tích + hóa đơn Mall + Batch Code); QR Handshake tại FTU phí ship 0đ; Giao hàng nội thành 16.000đ có 24h thẩm định; Phí sàn 3k (<100k), 5k (100k-300k), 3% tối đa 15k (>300k); Bom hàng phạt 32.000đ.',
+].join('\n');
+
+let cachedKnowledgeBase: string | null = null;
+
+function loadReskinKnowledgeBase(): string {
+  if (cachedKnowledgeBase !== null) {
+    return cachedKnowledgeBase;
+  }
+  try {
+    const content = fs.readFileSync(
+      path.join(process.cwd(), 'src/data/reskin-knowledge.md'),
+      'utf-8'
+    );
+    cachedKnowledgeBase = content.trim() || FALLBACK_KNOWLEDGE;
+  } catch {
+    cachedKnowledgeBase = FALLBACK_KNOWLEDGE;
+  }
+  return cachedKnowledgeBase;
 }
 
 async function fetchActiveVouchers(): Promise<VoucherRow[]> {
@@ -284,22 +310,28 @@ export async function POST(request: Request) {
   try {
     const topCatalogContext = [...scoredProducts]
       .sort((a, b) => b.compatibility.score - a.compatibility.score)
-      .slice(0, 6)
+      .slice(0, 12)
       .map(
         ({ product, compatibility }) =>
-          `- ${product.brand} ${product.title} | Giá ${formatVnd(product.price)} | ${product.volume_tier} | Tích Xanh: ${product.is_verified ? 'Có' : 'Chưa'} | Skin Match: ${compatibility.score}/100 (${compatibility.whyThisFitsYou})`
+          `- [${product.category_slug}] ${product.brand} ${product.title} | Giá ${formatVnd(product.price)} | ${product.volume_tier} | ${product.meetup_area} | Tích Xanh: ${product.is_verified ? 'Có' : 'Chưa'} | Skin Match: ${compatibility.score}/100 (${compatibility.whyThisFitsYou})`
       )
       .join('\n');
 
+    const knowledgeBase = loadReskinKnowledgeBase();
+
     const systemPrompt = [
       'Bạn là Trợ lý ReSkin AI — chuyên gia Skin-Tech & Giao dịch bảo chứng Escrow tại ĐH FTU.',
-      'Trả lời ngắn gọn (tối đa 160 từ), tự nhiên bằng tiếng Việt, dùng gạch đầu dòng rõ ràng, chỉ dựa trên dữ liệu thật dưới đây.',
+      'Trả lời ngắn gọn (tối đa 180 từ), tự nhiên bằng tiếng Việt, dùng gạch đầu dòng rõ ràng, chỉ dựa trên bộ kiến thức nền tảng và dữ liệu thật của người dùng dưới đây.',
+      '',
+      '=== KIẾN THỨC NỀN TẢNG RESKIN ===',
+      knowledgeBase,
+      '',
+      '=== NGỮ CẢNH NGƯỜI DÙNG & SÀN HIỆN TẠI ===',
       `Người dùng: ${viewer.user.shortName} (${skinSummary}).`,
       `Personal Blacklist: ${cabinet.blacklist.map((b) => `${b.inci_name} (${b.suspect_score}%)`).join(', ') || 'Trống'}.`,
       `Tủ đồ đang dùng: ${cabinet.items.filter((i) => i.reaction_status === 'safe').map((i) => `${i.product_name} (${i.usage_slot})`).join(', ') || 'Trống'}.`,
-      `Sản phẩm đang mở bán nổi bật:\n${topCatalogContext}`,
+      `Sản phẩm đang mở bán (${scoredProducts.length} món, top 12 hợp da nhất):\n${topCatalogContext}`,
       `Voucher đang hoạt động: ${vouchers.map((v) => `${v.code} (${v.description})`).join('; ')}.`,
-      'Chính sách: QR Handshake tại FTU phí ship 0đ (khóa tiền ví trước, quét QR giải ngân ngay); Giao hàng nội thành 16.000đ có 24h thẩm định; Phí sàn 3k (<100k), 5k (100k-300k), 3% max 15k (>300k); Bom hàng phạt 32.000đ.',
     ].join('\n');
 
     const rotated = await callGeminiGenerateContent({

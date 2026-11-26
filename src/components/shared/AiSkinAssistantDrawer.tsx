@@ -8,12 +8,12 @@ import {
   BadgeCheck,
   LoaderCircle,
   Send,
+  Sparkles,
   X,
 } from 'lucide-react';
 import type { AssistantSuggestedProduct } from '@/app/api/assistant/route';
 import { useCompare } from '@/components/marketplace/CompareContext';
 import { cn, formatVnd } from '@/lib/utils';
-import { ReskinMascotAvatar } from './ReskinMascotAvatar';
 
 interface AiSkinAssistantDrawerProps {
   readonly userName: string;
@@ -160,10 +160,12 @@ export function AiSkinAssistantDrawer({ userName, skinSummary }: AiSkinAssistant
           aria-label="Trợ lý ReSkin AI"
           className="flex h-[min(78vh,540px)] w-[min(92vw,390px)] animate-pop-in flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-pop"
         >
-          {/* Header — Nhân vật đứng tự do 64px không khung tròn */}
-          <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-forest-900 to-jade-700 px-4 py-2.5 text-white">
-            <div className="flex items-center gap-2.5">
-              <ReskinMascotAvatar height={64} isThinking={loading} className="-my-1" />
+          {/* Header — Icon Sparkles gọn nhẹ đồng bộ Skin-Tech SaaS */}
+          <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-forest-900 to-jade-700 px-4 py-3 text-white">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/15">
+                <Sparkles className="size-4 text-jade-200" aria-hidden="true" />
+              </span>
               <div className="min-w-0">
                 <p className="text-sm font-extrabold leading-tight">Trợ lý ReSkin AI</p>
                 <p className="truncate text-[11px] text-jade-100">
@@ -310,16 +312,12 @@ export function AiSkinAssistantDrawer({ userName, skinSummary }: AiSkinAssistant
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Mở Trợ lý ReSkin AI"
-          className="group flex flex-col items-center bg-transparent focus-visible:outline-none"
+          className="group flex items-center gap-2.5 rounded-full bg-gradient-to-r from-forest-900 to-jade-700 py-2 pl-2.5 pr-4 text-xs font-extrabold text-white shadow-pop transition hover:-translate-y-0.5 hover:from-forest-800 hover:to-jade-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade-500 focus-visible:ring-offset-2"
         >
-          <ReskinMascotAvatar
-            width={72}
-            height={88}
-            className="transition-transform duration-200 ease-out group-hover:-translate-y-1.5 group-hover:scale-105"
-          />
-          <span className="-mt-2 inline-flex items-center rounded-full border border-white/30 bg-forest-900 px-3 py-1 text-[11px] font-extrabold tracking-tight text-white shadow-pop transition group-hover:bg-forest-800">
-            Trợ lý ReSkin AI
+          <span className="flex size-8 items-center justify-center rounded-full border border-white/15 bg-white/15">
+            <Sparkles className="size-4 text-jade-200" aria-hidden="true" />
           </span>
+          <span>Trợ lý ReSkin AI</span>
         </button>
       )}
     </div>
