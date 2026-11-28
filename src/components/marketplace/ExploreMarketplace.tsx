@@ -113,6 +113,12 @@ const CATEGORY_ORDER: readonly CategorySlug[] = [
 
 const VOLUME_ORDER: readonly VolumeTier[] = ['unopened_100', '90-95%', '60-80%', '30-50%'];
 
+const SEED_PRODUCT_ID_PREFIX = 'a0000001-0000-4000-8000-';
+
+function isUserPostedProduct(productId: string): boolean {
+  return !productId.startsWith(SEED_PRODUCT_ID_PREFIX);
+}
+
 const PAO_BAR_COLOR: Record<PaoTier, string> = {
   green: 'bg-emerald-500',
   yellow: 'bg-amber-400',
@@ -219,7 +225,16 @@ export function ExploreMarketplace({
         case 'newest':
           return new Date(b.product.created_at).getTime() - new Date(a.product.created_at).getTime();
         case 'match':
-        default:
+        default: {
+          // Ưu tiên hiển thị ngay sản phẩm thành viên vừa đăng bán lên đầu danh sách (vẫn giữ điểm hợp da thật)
+          const aUserPost = isUserPostedProduct(a.product.id);
+          const bUserPost = isUserPostedProduct(b.product.id);
+          if (aUserPost !== bUserPost) {
+            return aUserPost ? -1 : 1;
+          }
+          if (aUserPost && bUserPost) {
+            return new Date(b.product.created_at).getTime() - new Date(a.product.created_at).getTime();
+          }
           if (b.compatibility.score !== a.compatibility.score) {
             return b.compatibility.score - a.compatibility.score;
           }
@@ -227,6 +242,7 @@ export function ExploreMarketplace({
             return Number(b.product.is_verified) - Number(a.product.is_verified);
           }
           return a.product.price - b.product.price;
+        }
       }
     });
 
@@ -740,6 +756,11 @@ export function ExploreMarketplace({
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-slate-400">
                               <span className="uppercase tracking-wider text-jade-700">{product.brand}</span>
+                              {isUserPostedProduct(product.id) && (
+                                <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-800">
+                                  Mới đăng
+                                </span>
+                              )}
                               <span>·</span>
                               <span>{CATEGORY_LABELS[product.category_slug]}</span>
                               <span>·</span>

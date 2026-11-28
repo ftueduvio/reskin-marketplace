@@ -10,6 +10,7 @@ import type {
   OfferDiscountPercent,
   OfferRow,
   OrderRow,
+  ProductRow,
   ProductStatus,
   ProfileRow,
   ReviewRow,
@@ -30,6 +31,7 @@ import { formatVnd } from '@/lib/utils';
 export interface OfflineEscrowStore {
   profiles: Map<string, ProfileRow>;
   productStatuses: Map<string, ProductStatus>;
+  customProducts: ProductRow[];
   orders: OrderRow[];
   offers: OfferRow[];
   messages: MessageRow[];
@@ -149,6 +151,7 @@ function createSeededStore(): OfflineEscrowStore {
   return {
     profiles,
     productStatuses,
+    customProducts: [],
     orders: [],
     offers: [],
     messages,
@@ -216,6 +219,23 @@ export function getOfflineStoreNotifications(userId: string): NotificationRow[] 
 export function getOfflineStoreProductStatus(productId: string, fallback: ProductStatus): ProductStatus {
   const store = getOfflineEscrowStore();
   return store.productStatuses.get(productId) ?? fallback;
+}
+
+export function addOfflineCustomProduct(product: ProductRow): void {
+  const store = getOfflineEscrowStore();
+  store.customProducts = [
+    product,
+    ...store.customProducts.filter((p) => p.id !== product.id),
+  ];
+  store.productStatuses.set(product.id, product.status);
+}
+
+export function getOfflineCustomProducts(): ProductRow[] {
+  const store = getOfflineEscrowStore();
+  if (!Array.isArray(store.customProducts)) {
+    store.customProducts = [];
+  }
+  return store.customProducts;
 }
 
 export function pushOfflineNotification(

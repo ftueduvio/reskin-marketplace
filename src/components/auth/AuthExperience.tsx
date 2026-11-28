@@ -38,6 +38,7 @@ import {
   validateVietnamPhone,
 } from '@/lib/auth-storage';
 import { clearQuizFlowState, setQuizFlowState } from '@/lib/skin-quiz-storage';
+import { savePrimaryAccountSnapshot } from '@/lib/peer-account';
 import { cn } from '@/lib/utils';
 
 type AuthTab = 'register' | 'login';
@@ -201,6 +202,7 @@ export function AuthExperience({ isSupabaseLive }: AuthExperienceProps) {
 
             await syncLocalAuthSessionAction(payload.user);
             setActiveLocalUser(payload.user);
+            savePrimaryAccountSnapshot(payload.user);
             clearQuizFlowState();
             router.push('/skin-quiz');
             router.refresh();
@@ -233,6 +235,7 @@ export function AuthExperience({ isSupabaseLive }: AuthExperienceProps) {
       }
 
       await syncLocalAuthSessionAction(localRes.user);
+      savePrimaryAccountSnapshot(localRes.user);
       clearQuizFlowState();
       router.push('/skin-quiz');
       router.refresh();
@@ -258,6 +261,7 @@ export function AuthExperience({ isSupabaseLive }: AuthExperienceProps) {
 
         if (serverRes.ok) {
           setActiveLocalUser(serverRes.user);
+          savePrimaryAccountSnapshot(serverRes.user);
           setQuizFlowState(serverRes.hasSkinId ? 'completed' : 'skipped');
           router.push('/');
           router.refresh();
@@ -282,6 +286,7 @@ export function AuthExperience({ isSupabaseLive }: AuthExperienceProps) {
       }
 
       await syncLocalAuthSessionAction(localRes.user);
+      savePrimaryAccountSnapshot(localRes.user);
       // Đăng nhập thành công -> chuyển thẳng vào trang chủ /
       setQuizFlowState('skipped');
       router.push('/');

@@ -8,6 +8,7 @@ export const DEMO_USER_COOKIE = 'reskin_demo_user';
 export const DEMO_COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
 
 export const AUTH_SESSION_COOKIE = 'reskin_auth_session';
+export const PRIMARY_SESSION_COOKIE = 'reskin_primary_session';
 export const AUTH_SESSION_MAX_AGE = 60 * 60 * 24 * 30;
 
 function isRealValue(value: string | undefined): value is string {

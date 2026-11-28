@@ -1,10 +1,11 @@
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
+import { useEffect, useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   AlertTriangle,
+  ArrowLeftRight,
   ArrowRight,
   BadgeCheck,
   CheckCircle2,
@@ -23,6 +24,12 @@ import { calculateEscrowQuote } from '@/lib/domain/escrow';
 import { calculatePaoStatus } from '@/lib/domain/pao';
 import { createEscrowOrderAction, topupDemoWalletAction } from '@/actions/escrow';
 import { VOLUME_TIER_LABELS } from '@/lib/marketplace-constants';
+import {
+  PEER_ACCOUNT_NAME,
+  getPrimaryAccountSnapshot,
+  isPeerAccountEmail,
+  switchPeerAccountClient,
+} from '@/lib/peer-account';
 import { cn, formatVnd } from '@/lib/utils';
 import { PaoProgress } from '@/components/skin-tech/PaoProgress';
 import { ProductThumbnail } from '@/components/marketplace/ProductThumbnail';
@@ -30,6 +37,8 @@ import { ProductThumbnail } from '@/components/marketplace/ProductThumbnail';
 interface EscrowCheckoutViewProps {
   readonly product: MarketplaceProduct;
   readonly buyerId: string;
+  readonly buyerName: string;
+  readonly buyerEmail: string | null;
   readonly initialWalletBalance: number;
   readonly initialEscrowHeld: number;
   readonly voucherBannedUntil: string | null;
@@ -46,6 +55,8 @@ const FTU_MEETUP_SPOTS = [
 export function EscrowCheckoutView({
   product,
   buyerId,
+  buyerName,
+  buyerEmail,
   initialWalletBalance,
   initialEscrowHeld,
   voucherBannedUntil,
@@ -61,10 +72,41 @@ export function EscrowCheckoutView({
   );
   const [voucherInput, setVoucherInput] = useState<string>('FREESHIP12');
   const [walletBalance, setWalletBalance] = useState<number>(initialWalletBalance);
+  const [primaryName, setPrimaryName] = useState<string>('Tài khoản chính');
   const [error, setError] = useState<string | null>(null);
   const [topupNotice, setTopupNotice] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [topupPending, startTopupTransition] = useTransition();
+  const [switchPending, startSwitchTransition] = useTransition();
+
+  useEffect(() => {
+    setWalletBalance(initialWalletBalance);
+    setError(null);
+    setTopupNotice(null);
+    const snap = getPrimaryAccountSnapshot();
+    if (snap?.fullName) {
+      setPrimaryName(snap.fullName);
+    }
+  }, [initialWalletBalance, buyerId]);
+
+  const isCurrentlyPeer = isPeerAccountEmail(buyerEmail);
+
+  const handleQuickPeerSwitch = () => {
+    setError(null);
+    startSwitchTransition(async () => {
+      const target = isCurrentlyPeer ? 'primary' : 'peer';
+      const res = await switchPeerAccountClient(target, {
+        id: buyerId,
+        fullName: buyerName,
+        email: buyerEmail,
+      });
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      router.refresh();
+    });
+  };
 
   const pao = useMemo(
     () =>
@@ -473,17 +515,43 @@ export function EscrowCheckoutView({
           )}
         </div>
 
-        {(error || isOwnProduct || isUnavailable) && (
+        {isOwnProduct && (
+          <div
+            role="status"
+            className="space-y-3 rounded-2xl border border-jade-200 bg-jade-50/70 p-3.5"
+          >
+            <div className="flex items-start gap-2 text-xs font-semibold text-forest-900">
+              <ArrowLeftRight className="mt-0.5 size-4 shrink-0 text-jade-700" aria-hidden="true" />
+              <span>
+                Bạn đang xem sản phẩm do chính mình đăng bán. Chuyển sang tài khoản đối ứng để đặt mua thử:
+              </span>
+            </div>
+            <button
+              type="button"
+              disabled={switchPending}
+              onClick={handleQuickPeerSwitch}
+              className="rs-btn-primary rs-btn-sm h-10 w-full text-xs font-bold"
+            >
+              {switchPending ? (
+                <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <ArrowLeftRight className="size-3.5" aria-hidden="true" />
+              )}
+              {isCurrentlyPeer
+                ? `Quay lại ${primaryName} & Mua ngay`
+                : `Chuyển sang ${PEER_ACCOUNT_NAME} & Mua ngay`}
+            </button>
+          </div>
+        )}
+
+        {(error || (!isOwnProduct && isUnavailable)) && (
           <div
             role="alert"
             className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700"
           >
             <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             <span>
-              {error ??
-                (isOwnProduct
-                  ? 'Bạn đang đăng nhập đúng vai Người bán của sản phẩm này. Hãy đổi sang vai "Minh Anh - Người mua" trên Navbar để đặt mua thử.'
-                  : 'Sản phẩm đã được người khác chốt đơn hoặc không còn mở bán.')}
+              {error ?? 'Sản phẩm đã được người khác chốt đơn hoặc không còn mở bán.'}
             </span>
           </div>
         )}

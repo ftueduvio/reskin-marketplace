@@ -16,6 +16,7 @@ import {
   savedProductsCookieName,
 } from '@/lib/data/offline-marketplace';
 import { getWatchlistDemandCount } from '@/lib/data/marketplace';
+import { addOfflineCustomProduct } from '@/lib/data/offline-escrow-store';
 import { getSupabaseErrorMessage } from '@/lib/utils';
 
 // -------------------------------------------------------------------------------------
@@ -215,6 +216,7 @@ export async function createProductListingAction(
       }
 
       revalidatePath('/');
+      revalidatePath('/', 'layout');
       revalidatePath('/sell');
       revalidatePath('/compare');
       return {
@@ -265,10 +267,12 @@ export async function createProductListingAction(
     created_at: new Date().toISOString(),
   };
 
+  addOfflineCustomProduct(newProduct);
   const existing = (await readCookieJson<ProductRow[]>(OFFLINE_PRODUCTS_COOKIE)) ?? [];
-  await writeCookieJson(OFFLINE_PRODUCTS_COOKIE, [newProduct, ...existing].slice(0, 2));
+  await writeCookieJson(OFFLINE_PRODUCTS_COOKIE, [newProduct, ...existing].slice(0, 6));
 
   revalidatePath('/');
+  revalidatePath('/', 'layout');
   revalidatePath('/sell');
   revalidatePath('/compare');
 

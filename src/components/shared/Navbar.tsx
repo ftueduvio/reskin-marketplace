@@ -98,6 +98,7 @@ export async function Navbar() {
           </Link>
 
           <ProfileMenu
+            userId={viewer.user.id}
             userName={viewer.profile.full_name || viewer.user.shortName}
             initials={viewer.user.initials}
             email={viewer.authEmail}

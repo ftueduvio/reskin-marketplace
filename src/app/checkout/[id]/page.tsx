@@ -41,6 +41,8 @@ export default async function CheckoutPage({ params }: CheckoutPageProps) {
       <EscrowCheckoutView
         product={ctx.product}
         buyerId={ctx.buyerId}
+        buyerName={ctx.buyerName}
+        buyerEmail={ctx.buyerEmail}
         initialWalletBalance={ctx.walletBalance}
         initialEscrowHeld={ctx.escrowHeldBalance}
         voucherBannedUntil={ctx.voucherBannedUntil}

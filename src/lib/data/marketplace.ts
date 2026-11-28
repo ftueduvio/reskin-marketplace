@@ -21,7 +21,11 @@ import {
   offlineWatchlistsCookieName,
   savedProductsCookieName,
 } from './offline-marketplace';
-import { getOfflineStoreProductStatus } from './offline-escrow-store';
+import {
+  getOfflineCustomProducts,
+  getOfflineEscrowStore,
+  getOfflineStoreProductStatus,
+} from './offline-escrow-store';
 
 export interface MarketplaceProduct extends ProductRow {
   readonly seller: PublicProfileRow | null;
@@ -119,14 +123,50 @@ export async function getMarketplaceProducts(options?: {
 
   const now = new Date();
   const sellers = getOfflinePublicProfiles();
-  const customProducts = await readOfflineCustomProducts();
-  const allRows = [...customProducts, ...getOfflineProducts(now)];
+  const store = getOfflineEscrowStore();
+  const cookieCustom = await readOfflineCustomProducts();
+  const memoryCustom = getOfflineCustomProducts();
+
+  // Gộp bài đăng mới của cả 2 tài khoản (memory store + cookie), khử trùng theo id
+  const seenIds = new Set<string>();
+  const allRows: ProductRow[] = [];
+  for (const row of [...memoryCustom, ...cookieCustom, ...getOfflineProducts(now)]) {
+    if (seenIds.has(row.id)) continue;
+    seenIds.add(row.id);
+    allRows.push(row);
+  }
+
+  const resolveOfflineSeller = (sellerId: string): PublicProfileRow | null => {
+    const fixed = sellers[sellerId];
+    if (fixed) return fixed;
+    const fromStore = store.profiles.get(sellerId);
+    if (!fromStore) return null;
+    const completionRate =
+      fromStore.total_orders_count > 0
+        ? Math.round((fromStore.completed_orders_count / fromStore.total_orders_count) * 100)
+        : 100;
+    return {
+      id: fromStore.id,
+      full_name: fromStore.full_name,
+      avatar_url: fromStore.avatar_url,
+      campus_area: fromStore.campus_area,
+      trust_score: fromStore.trust_score,
+      completed_orders_count: fromStore.completed_orders_count,
+      total_orders_count: fromStore.total_orders_count,
+      completion_rate: completionRate,
+      avg_packing_minutes: fromStore.avg_packing_minutes,
+      is_banned: fromStore.is_banned,
+      review_tags: [],
+      review_count: 0,
+      created_at: fromStore.created_at,
+    };
+  };
 
   const products: MarketplaceProduct[] = allRows
     .map((row) => ({
       ...row,
       status: getOfflineStoreProductStatus(row.id, row.status),
-      seller: sellers[row.seller_id] ?? null,
+      seller: resolveOfflineSeller(row.seller_id),
     }))
     .filter((row) =>
       options?.includeSold ? row.status !== 'rejected_expired' : row.status === 'available'

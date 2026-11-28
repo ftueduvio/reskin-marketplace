@@ -46,6 +46,7 @@ export interface CheckoutContextData {
   readonly product: MarketplaceProduct | null;
   readonly buyerId: string;
   readonly buyerName: string;
+  readonly buyerEmail: string | null;
   readonly walletBalance: number;
   readonly escrowHeldBalance: number;
   readonly voucherBannedUntil: string | null;
@@ -78,6 +79,7 @@ export async function getCheckoutContext(productId: string): Promise<CheckoutCon
     product,
     buyerId: viewer.user.id,
     buyerName: viewer.profile.full_name || viewer.user.fullName,
+    buyerEmail: viewer.authEmail,
     walletBalance: viewer.profile.wallet_balance,
     escrowHeldBalance: viewer.profile.escrow_held_balance,
     voucherBannedUntil: viewer.profile.voucher_banned_until,
@@ -205,6 +207,16 @@ export async function getOrdersWorkbenchData(): Promise<OrdersWorkbenchData> {
       campus_area: liveP?.campus_area ?? pub.campus_area,
       trust_score: liveP?.trust_score ?? pub.trust_score,
     };
+  }
+  for (const [id, liveP] of store.profiles.entries()) {
+    if (!profilesById[id]) {
+      profilesById[id] = {
+        id,
+        full_name: liveP.full_name,
+        campus_area: liveP.campus_area,
+        trust_score: liveP.trust_score,
+      };
+    }
   }
 
   const visibleOrders = isAdmin
