@@ -291,11 +291,15 @@ export function ExploreMarketplace({
         </div>
       )}
 
-      {/* Bố cục 3 cột chuẩn Trynest */}
-      <div className="grid items-start gap-6 lg:grid-cols-[268px_minmax(0,1fr)] xl:grid-cols-[268px_minmax(0,1fr)_304px]">
-        {/* ================= CỘT TRÁI: BỘ LỌC THÔNG MINH ================= */}
-        <aside className="rs-card-pad space-y-5 lg:sticky lg:top-32" aria-label="Bộ lọc thông minh">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+      {/* Bố cục 3 cột độc lập chuẩn Trynest */}
+      <div className="grid items-start gap-6 lg:grid-cols-[268px_minmax(0,1fr)_280px] xl:grid-cols-[268px_minmax(0,1fr)_304px]">
+        {/* ================= CỘT TRÁI: BỘ LỌC THÔNG MINH (cuộn độc lập) ================= */}
+        <aside
+          className="max-h-none overflow-visible overscroll-contain lg:sticky lg:top-[128px] lg:max-h-[calc(100vh-144px)] lg:overflow-y-auto lg:pb-6 lg:pr-1.5 reskin-sidebar-scroll"
+          aria-label="Bộ lọc thông minh"
+        >
+          <div className="rs-card-pad space-y-5">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <p className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
               <Filter className="size-4 text-jade-700" aria-hidden="true" />
               Bộ lọc thông minh
@@ -469,13 +473,14 @@ export function ExploreMarketplace({
             </label>
           </div>
 
-          <div className="rounded-xl bg-forest-900 px-4 py-2.5 text-center text-xs font-bold text-white tabular-nums">
-            Đang hiện {filteredItems.length} / {initialItems.length} sản phẩm
+            <div className="rounded-xl bg-forest-900 px-4 py-2.5 text-center text-xs font-bold text-white tabular-nums">
+              Đang hiện {filteredItems.length} / {initialItems.length} sản phẩm
+            </div>
           </div>
         </aside>
 
         {/* ================= CỘT GIỮA: DANH SÁCH THẺ NGANG TRYNEST ================= */}
-        <section className="space-y-4" aria-label="Danh sách sản phẩm">
+        <section className="min-w-0 flex-1 space-y-4" aria-label="Danh sách sản phẩm">
           {/* Thanh thống kê + Filter chips + Sắp xếp */}
           <div className="rs-card px-4 py-3.5 sm:px-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -825,8 +830,8 @@ export function ExploreMarketplace({
           )}
         </section>
 
-        {/* ================= CỘT PHẢI: KHAY SO SÁNH TÓM TẮT + FAQ ================= */}
-        <aside className="space-y-4 lg:col-span-2 xl:sticky xl:top-32 xl:col-span-1">
+        {/* ================= CỘT PHẢI: KHAY SO SÁNH TÓM TẮT + FAQ (cuộn độc lập) ================= */}
+        <aside className="max-h-none space-y-4 overflow-visible overscroll-contain lg:sticky lg:top-[128px] lg:max-h-[calc(100vh-144px)] lg:overflow-y-auto lg:pb-28 lg:pr-1.5 reskin-sidebar-scroll">
           {/* Thẻ tóm tắt Khay so sánh (Trynest top-right panel) */}
           <section className="rs-card-pad" aria-label="Tóm tắt khay so sánh">
             <div className="flex items-center justify-between">
