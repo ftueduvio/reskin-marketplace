@@ -254,7 +254,7 @@ export function ExploreMarketplace({
     });
   };
 
-  const showSkippedBanner = quizFlowState === 'skipped' || digitalSkinId === null;
+  const showSkippedBanner = digitalSkinId === null || (quizFlowState === 'skipped' && digitalSkinId === null);
 
   return (
     <div className="space-y-5">

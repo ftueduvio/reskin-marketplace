@@ -58,10 +58,19 @@ function baseProfile(id: string, fullName: string, overrides: Partial<ProfileRow
   };
 }
 
-export function getOfflineProfile(userId: string, skinOverride: DigitalSkinId | null): ProfileRow {
+export function getOfflineProfile(
+  userId: string,
+  skinOverride: DigitalSkinId | null,
+  displayName?: string
+): ProfileRow {
   switch (userId) {
+    case DEMO_USERS[0].id:
+      return baseProfile(MINH_ANH, displayName || DEMO_USERS[0].fullName, {
+        wallet_balance: 500_000,
+        digital_skin_id: skinOverride ?? MINH_ANH_SKIN,
+      });
     case DEMO_USERS[1].id:
-      return baseProfile(userId, DEMO_USERS[1].fullName, {
+      return baseProfile(userId, displayName || DEMO_USERS[1].fullName, {
         wallet_balance: 200_000,
         trust_score: 98,
         completed_orders_count: 13,
@@ -70,7 +79,7 @@ export function getOfflineProfile(userId: string, skinOverride: DigitalSkinId | 
         digital_skin_id: skinOverride,
       });
     case DEMO_USERS[2].id:
-      return baseProfile(userId, DEMO_USERS[2].fullName, {
+      return baseProfile(userId, displayName || DEMO_USERS[2].fullName, {
         wallet_balance: 150_000,
         trust_score: 96,
         completed_orders_count: 8,
@@ -79,11 +88,15 @@ export function getOfflineProfile(userId: string, skinOverride: DigitalSkinId | 
         digital_skin_id: skinOverride,
       });
     case DEMO_USERS[3].id:
-      return baseProfile(userId, DEMO_USERS[3].fullName, { is_admin: true, digital_skin_id: skinOverride });
+      return baseProfile(userId, displayName || DEMO_USERS[3].fullName, {
+        is_admin: true,
+        digital_skin_id: skinOverride,
+      });
     default:
-      return baseProfile(MINH_ANH, DEMO_USERS[0].fullName, {
+      // Tài khoản thật vừa đăng ký ở chế độ cục bộ: chưa có Digital Skin ID cho tới khi làm Quiz
+      return baseProfile(userId, displayName || 'Thành viên ReSkin', {
         wallet_balance: 500_000,
-        digital_skin_id: skinOverride ?? MINH_ANH_SKIN,
+        digital_skin_id: skinOverride,
       });
   }
 }

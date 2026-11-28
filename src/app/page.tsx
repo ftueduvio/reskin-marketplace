@@ -6,6 +6,7 @@ import {
 } from '@/components/marketplace/ExploreMarketplace';
 import { getCabinetData } from '@/lib/data/cabinet';
 import { getMarketplaceProducts, getSavedProductIds } from '@/lib/data/marketplace';
+import { getViewer } from '@/lib/data/viewer';
 import { scoreProductsForUser } from '@/lib/domain/compatibility';
 import { getSimulatedReferenceDateIso } from '@/lib/simulation-state';
 
@@ -14,10 +15,11 @@ interface HomePageProps {
 }
 
 export default async function HomePage({ searchParams }: HomePageProps) {
-  const [{ q }, { products }, cabinet, referenceDate] = await Promise.all([
+  const [{ q }, { products }, cabinet, viewer, referenceDate] = await Promise.all([
     searchParams,
     getMarketplaceProducts(),
     getCabinetData(),
+    getViewer(),
     getSimulatedReferenceDateIso(),
   ]);
 
@@ -32,7 +34,10 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   );
 
   return (
-    <HomeQuizGate>
+    <HomeQuizGate
+      isServerAuthenticated={viewer.isAuthenticated}
+      hasSkinId={cabinet.skinId !== null}
+    >
       <div className="animate-fade-up">
         <PageHeader
           eyebrow="Khám phá · Skin-Tech Marketplace"

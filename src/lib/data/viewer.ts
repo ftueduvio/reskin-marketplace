@@ -4,7 +4,11 @@ import { cache } from 'react';
 import { cookies } from 'next/headers';
 import type { DigitalSkinId, NotificationRow, ProfileRow } from '@/types/database';
 import { createAdminClient } from '@/lib/supabase/server';
-import { getActiveDemoUser, isSupabaseConfigured } from '@/lib/demo-session';
+import {
+  getActiveDemoUser,
+  getAuthSessionUser,
+  isSupabaseConfigured,
+} from '@/lib/demo-session';
 import type { DemoUserOption } from '@/lib/demo-users';
 import { offlineSkinCookieName } from './offline-fixtures';
 import { getOfflineStoreNotifications, getOfflineStoreProfile } from './offline-escrow-store';
@@ -12,6 +16,9 @@ import { getOfflineStoreNotifications, getOfflineStoreProfile } from './offline-
 export interface ViewerContext {
   readonly mode: 'live' | 'offline';
   readonly offlineReason: string | null;
+  readonly isAuthenticated: boolean;
+  readonly authEmail: string | null;
+  readonly authPhone: string | null;
   readonly user: DemoUserOption;
   readonly profile: ProfileRow;
   readonly notifications: NotificationRow[];
@@ -33,14 +40,21 @@ async function readOfflineSkin(userId: string): Promise<DigitalSkinId | null> {
   return null;
 }
 
-async function buildOfflineViewer(user: DemoUserOption, reason: string): Promise<ViewerContext> {
+async function buildOfflineViewer(
+  user: DemoUserOption,
+  reason: string,
+  authInfo: { isAuthenticated: boolean; email: string | null; phone: string | null }
+): Promise<ViewerContext> {
   const skin = await readOfflineSkin(user.id);
-  const storeProfile = getOfflineStoreProfile(user.id);
+  const storeProfile = getOfflineStoreProfile(user.id, user.fullName);
   const profile: ProfileRow = skin ? { ...storeProfile, digital_skin_id: skin } : storeProfile;
   const notifications = getOfflineStoreNotifications(user.id);
   return {
     mode: 'offline',
     offlineReason: reason,
+    isAuthenticated: authInfo.isAuthenticated,
+    authEmail: authInfo.email,
+    authPhone: authInfo.phone,
     user,
     profile,
     notifications,
@@ -48,14 +62,20 @@ async function buildOfflineViewer(user: DemoUserOption, reason: string): Promise
   };
 }
 
-/** Ngữ cảnh người xem hiện tại (demo user) — cache theo từng request để Navbar & trang dùng chung. */
+/** Ngữ cảnh người xem hiện tại — cache theo từng request để Navbar & trang dùng chung. */
 export const getViewer = cache(async (): Promise<ViewerContext> => {
-  const user = await getActiveDemoUser();
+  const [session, user] = await Promise.all([getAuthSessionUser(), getActiveDemoUser()]);
+  const authInfo = {
+    isAuthenticated: session !== null,
+    email: session?.email ?? null,
+    phone: session?.phone ?? null,
+  };
 
   if (!isSupabaseConfigured()) {
     return buildOfflineViewer(
       user,
-      'Chưa cấu hình Supabase (.env.local) — đang hiển thị dữ liệu mẫu chỉ-đọc.'
+      'Chưa cấu hình Supabase (.env.local) — đang chạy ở chế độ dữ liệu cục bộ.',
+      authInfo
     );
   }
 
@@ -77,12 +97,15 @@ export const getViewer = cache(async (): Promise<ViewerContext> => {
     ]);
 
     if (profileRes.error || !profileRes.data) {
-      throw new Error(profileRes.error?.message ?? 'Không tìm thấy hồ sơ demo — hãy chạy supabase/seed.sql.');
+      throw new Error(profileRes.error?.message ?? 'Không tìm thấy hồ sơ người dùng trên Supabase.');
     }
 
     return {
       mode: 'live',
       offlineReason: null,
+      isAuthenticated: authInfo.isAuthenticated,
+      authEmail: authInfo.email,
+      authPhone: authInfo.phone,
       user,
       profile: profileRes.data,
       notifications: notiRes.data ?? [],
@@ -92,7 +115,8 @@ export const getViewer = cache(async (): Promise<ViewerContext> => {
     const detail = error instanceof Error ? error.message : 'lỗi không xác định';
     return buildOfflineViewer(
       user,
-      `Không kết nối được cơ sở dữ liệu Supabase (${detail}). Đang hiển thị dữ liệu mẫu chỉ-đọc.`
+      `Không kết nối được cơ sở dữ liệu Supabase (${detail}). Đang chạy ở chế độ cục bộ.`,
+      authInfo
     );
   }
 });

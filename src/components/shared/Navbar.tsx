@@ -75,10 +75,10 @@ export async function Navbar() {
           </Link>
 
           <ProfileMenu
-            activeUserId={viewer.user.id}
-            userName={viewer.user.shortName}
-            roleLabel={viewer.user.roleLabel}
+            userName={viewer.profile.full_name || viewer.user.shortName}
             initials={viewer.user.initials}
+            email={viewer.authEmail}
+            phone={viewer.authPhone}
             skinLabel={skinLabel}
             walletBalance={viewer.profile.wallet_balance}
           />

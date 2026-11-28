@@ -23,9 +23,13 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const pathname = usePathname();
-  const isStandaloneQuiz = pathname === '/skin-quiz' || pathname?.startsWith('/skin-quiz/');
+  const isStandalone =
+    pathname === '/skin-quiz' ||
+    pathname?.startsWith('/skin-quiz/') ||
+    pathname === '/auth' ||
+    pathname?.startsWith('/auth/');
 
-  if (isStandaloneQuiz) {
+  if (isStandalone) {
     return <div className="min-h-screen bg-canvas">{children}</div>;
   }
 

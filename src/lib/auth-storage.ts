@@ -1,0 +1,320 @@
+// =====================================================================================
+// ReSkin — Hệ thống tài khoản cục bộ (localStorage) & kiểm tra hợp lệ real-time.
+// Khóa lưu trữ:
+//   - `reskin_users`       : Danh sách tài khoản đã đăng ký trên trình duyệt
+//   - `reskin_active_user` : Phiên người dùng đang đăng nhập (không chứa mật khẩu)
+// =====================================================================================
+
+export const USERS_STORAGE_KEY = 'reskin_users';
+export const ACTIVE_USER_STORAGE_KEY = 'reskin_active_user';
+
+export interface StoredLocalUser {
+  readonly id: string;
+  readonly fullName: string;
+  readonly phone: string;
+  readonly email: string;
+  readonly passwordHash: string;
+  readonly initials: string;
+  readonly createdAt: string;
+}
+
+export interface ActiveAuthUser {
+  readonly id: string;
+  readonly fullName: string;
+  readonly phone: string;
+  readonly email: string;
+  readonly initials: string;
+  readonly mode: 'supabase' | 'local';
+}
+
+export interface PasswordStrength {
+  readonly score: 0 | 1 | 2 | 3 | 4;
+  readonly label: string;
+  readonly barClass: string;
+  readonly textClass: string;
+}
+
+/** Tự động lấy 2 chữ cái đầu từ Họ và tên làm avatar hiển thị trên Navbar. */
+export function computeInitials(fullName: string): string {
+  const words = fullName
+    .trim()
+    .split(/\s+/)
+    .filter((w) => w.length > 0);
+
+  const firstWord = words[0];
+  if (!firstWord) return 'RS';
+  if (words.length === 1) {
+    return firstWord.slice(0, 2).toUpperCase();
+  }
+  const lastWord = words[words.length - 1] ?? firstWord;
+  const first = firstWord[0] ?? 'R';
+  const last = lastWord[0] ?? 'S';
+  return `${first}${last}`.toUpperCase();
+}
+
+export function validateFullName(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return 'Vui lòng nhập họ và tên.';
+  if (trimmed.length < 2) return 'Họ và tên phải có tối thiểu 2 ký tự.';
+  if (trimmed.length > 100) return 'Họ và tên tối đa 100 ký tự.';
+  return null;
+}
+
+export function validateVietnamPhone(value: string): string | null {
+  const normalized = value.replace(/[\s.-]/g, '');
+  if (!normalized) return 'Vui lòng nhập số điện thoại.';
+  if (!/^0\d{9}$/.test(normalized)) {
+    return 'Số điện thoại Việt Nam phải gồm đúng 10 chữ số và bắt đầu bằng số 0.';
+  }
+  return null;
+}
+
+export function normalizePhone(value: string): string {
+  return value.replace(/[\s.-]/g, '').trim();
+}
+
+export function validateEmail(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return 'Vui lòng nhập địa chỉ email.';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed)) {
+    return 'Định dạng email chưa hợp lệ (ví dụ: tenban@gmail.com).';
+  }
+  return null;
+}
+
+export function validatePassword(value: string): string | null {
+  if (!value) return 'Vui lòng nhập mật khẩu.';
+  if (value.length < 6) return 'Mật khẩu phải có tối thiểu 6 ký tự.';
+  return null;
+}
+
+export function evaluatePasswordStrength(password: string): PasswordStrength {
+  if (!password) {
+    return { score: 0, label: '', barClass: 'bg-slate-200', textClass: 'text-slate-400' };
+  }
+
+  let points = 0;
+  if (password.length >= 6) points += 1;
+  if (password.length >= 10) points += 1;
+  if (/[A-Z]/.test(password) && /[a-z]/.test(password)) points += 1;
+  if (/\d/.test(password) && /[^A-Za-z0-9]/.test(password)) points += 1;
+  else if (/\d/.test(password) && password.length >= 8) points = Math.max(points, 2);
+
+  if (password.length < 6) {
+    return { score: 1, label: 'Quá ngắn', barClass: 'bg-rose-500', textClass: 'text-rose-600' };
+  }
+  if (points <= 1) {
+    return { score: 1, label: 'Yếu', barClass: 'bg-rose-500', textClass: 'text-rose-600' };
+  }
+  if (points === 2) {
+    return { score: 2, label: 'Trung bình', barClass: 'bg-amber-500', textClass: 'text-amber-700' };
+  }
+  if (points === 3) {
+    return { score: 3, label: 'Khá mạnh', barClass: 'bg-jade-600', textClass: 'text-jade-700' };
+  }
+  return { score: 4, label: 'Rất mạnh', barClass: 'bg-emerald-600', textClass: 'text-emerald-700' };
+}
+
+/** Băm mật khẩu SHA-256 (có dự phòng thuần JS khi chạy ở non-secure context http:// LAN). */
+export async function hashPassword(password: string): Promise<string> {
+  const salted = `reskin_v1:${password}`;
+  if (typeof window !== 'undefined' && window.crypto?.subtle) {
+    try {
+      const encoded = new TextEncoder().encode(salted);
+      const digest = await window.crypto.subtle.digest('SHA-256', encoded);
+      return Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    } catch {
+      // Rơi xuống hàm băm dự phòng bên dưới
+    }
+  }
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < salted.length; i += 1) {
+    const ch = salted.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return `fb_${(h2 >>> 0).toString(16).padStart(8, '0')}${(h1 >>> 0).toString(16).padStart(8, '0')}`;
+}
+
+export function readLocalUsers(): StoredLocalUser[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(USERS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (u): u is StoredLocalUser =>
+        Boolean(u) &&
+        typeof u === 'object' &&
+        typeof (u as StoredLocalUser).id === 'string' &&
+        typeof (u as StoredLocalUser).email === 'string' &&
+        typeof (u as StoredLocalUser).passwordHash === 'string'
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function isLocalEmailTaken(email: string): boolean {
+  const norm = email.trim().toLowerCase();
+  if (!norm) return false;
+  return readLocalUsers().some((u) => u.email.toLowerCase() === norm);
+}
+
+export function isLocalPhoneTaken(phone: string): boolean {
+  const norm = normalizePhone(phone);
+  if (!norm) return false;
+  return readLocalUsers().some((u) => normalizePhone(u.phone) === norm);
+}
+
+export function getActiveLocalUser(): ActiveAuthUser | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(ACTIVE_USER_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (
+      parsed &&
+      typeof parsed === 'object' &&
+      typeof (parsed as ActiveAuthUser).id === 'string' &&
+      typeof (parsed as ActiveAuthUser).fullName === 'string' &&
+      typeof (parsed as ActiveAuthUser).email === 'string'
+    ) {
+      return parsed as ActiveAuthUser;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function setActiveLocalUser(user: ActiveAuthUser): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(ACTIVE_USER_STORAGE_KEY, JSON.stringify(user));
+  } catch {
+    // Bỏ qua khi trình duyệt chặn storage
+  }
+}
+
+export function clearActiveLocalUser(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(ACTIVE_USER_STORAGE_KEY);
+  } catch {
+    // Bỏ qua khi trình duyệt chặn storage
+  }
+}
+
+export type LocalAuthOutcome =
+  | { readonly ok: true; readonly user: ActiveAuthUser }
+  | { readonly ok: false; readonly field?: 'email' | 'phone' | 'password'; readonly error: string };
+
+export async function registerLocalUser(input: {
+  fullName: string;
+  phone: string;
+  email: string;
+  password: string;
+}): Promise<LocalAuthOutcome> {
+  const fullName = input.fullName.trim();
+  const phone = normalizePhone(input.phone);
+  const email = input.email.trim().toLowerCase();
+
+  const users = readLocalUsers();
+  if (users.some((u) => u.email.toLowerCase() === email)) {
+    return {
+      ok: false,
+      field: 'email',
+      error: 'Email này đã tồn tại trên hệ thống. Vui lòng dùng email khác hoặc chuyển sang Đăng nhập.',
+    };
+  }
+  if (users.some((u) => normalizePhone(u.phone) === phone)) {
+    return {
+      ok: false,
+      field: 'phone',
+      error: 'Số điện thoại này đã được sử dụng cho một tài khoản khác.',
+    };
+  }
+
+  const passwordHash = await hashPassword(input.password);
+  const initials = computeInitials(fullName);
+  const id =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `u-${Date.now()}-${Math.random().toString(16).slice(2, 10)}`;
+
+  const record: StoredLocalUser = {
+    id,
+    fullName,
+    phone,
+    email,
+    passwordHash,
+    initials,
+    createdAt: new Date().toISOString(),
+  };
+
+  try {
+    window.localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify([record, ...users]));
+  } catch {
+    return { ok: false, error: 'Không thể lưu tài khoản vào trình duyệt. Vui lòng kiểm tra bộ nhớ.' };
+  }
+
+  const active: ActiveAuthUser = {
+    id: record.id,
+    fullName: record.fullName,
+    phone: record.phone,
+    email: record.email,
+    initials: record.initials,
+    mode: 'local',
+  };
+  setActiveLocalUser(active);
+  return { ok: true, user: active };
+}
+
+export async function loginLocalUser(input: {
+  identifier: string;
+  password: string;
+}): Promise<LocalAuthOutcome> {
+  const idRaw = input.identifier.trim();
+  const idEmail = idRaw.toLowerCase();
+  const idPhone = normalizePhone(idRaw);
+
+  const users = readLocalUsers();
+  const matched = users.find(
+    (u) => u.email.toLowerCase() === idEmail || (idPhone.length === 10 && normalizePhone(u.phone) === idPhone)
+  );
+
+  if (!matched) {
+    return {
+      ok: false,
+      field: 'email',
+      error: 'Không tìm thấy tài khoản với email hoặc số điện thoại này.',
+    };
+  }
+
+  const passwordHash = await hashPassword(input.password);
+  if (matched.passwordHash !== passwordHash) {
+    return {
+      ok: false,
+      field: 'password',
+      error: 'Mật khẩu chưa chính xác. Vui lòng kiểm tra lại.',
+    };
+  }
+
+  const active: ActiveAuthUser = {
+    id: matched.id,
+    fullName: matched.fullName,
+    phone: matched.phone,
+    email: matched.email,
+    initials: matched.initials || computeInitials(matched.fullName),
+    mode: 'local',
+  };
+  setActiveLocalUser(active);
+  return { ok: true, user: active };
+}

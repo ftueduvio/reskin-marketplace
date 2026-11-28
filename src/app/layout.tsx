@@ -7,13 +7,8 @@ import { AppShell } from '@/components/shared/AppShell';
 import { AiSkinAssistantDrawer } from '@/components/shared/AiSkinAssistantDrawer';
 import { CompareProvider } from '@/components/marketplace/CompareContext';
 import { StickyCompareTray } from '@/components/marketplace/StickyCompareTray';
-import { SimulationSandboxBar } from '@/components/simulation/SimulationSandboxBar';
 import { getCompactCatalog } from '@/lib/data/marketplace';
 import { getViewer } from '@/lib/data/viewer';
-import {
-  getSimulatedReferenceDateIso,
-  getSimulationOffsetDays,
-} from '@/lib/simulation-state';
 import { SKIN_TYPE_LABEL } from '@/lib/skin-profile-options';
 import './globals.css';
 
@@ -40,16 +35,14 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const [catalog, viewer, simOffsetDays, simulatedDateIso] = await Promise.all([
+  const [catalog, viewer] = await Promise.all([
     getCompactCatalog(),
     getViewer(),
-    getSimulationOffsetDays(),
-    getSimulatedReferenceDateIso(),
   ]);
 
   const skinSummary = viewer.profile.digital_skin_id
     ? `${SKIN_TYPE_LABEL[viewer.profile.digital_skin_id.skin_type]} · ${viewer.profile.digital_skin_id.undertone}`
-    : viewer.user.roleLabel;
+    : 'Chưa khảo sát';
 
   return (
     <html lang="vi" className={beVietnam.variable}>
@@ -62,10 +55,6 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             floatingWidgets={
               <>
                 <StickyCompareTray />
-                <SimulationSandboxBar
-                  initialOffsetDays={simOffsetDays}
-                  simulatedDateIso={simulatedDateIso}
-                />
                 <AiSkinAssistantDrawer
                   userName={viewer.user.shortName}
                   skinSummary={skinSummary}

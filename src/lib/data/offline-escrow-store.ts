@@ -176,12 +176,33 @@ export function resetOfflineEscrowStore(): OfflineEscrowStore {
   return g[GLOBAL_STORE_KEY];
 }
 
-export function getOfflineStoreProfile(userId: string): ProfileRow {
+export function getOfflineStoreProfile(userId: string, displayName?: string): ProfileRow {
   const store = getOfflineEscrowStore();
   const existing = store.profiles.get(userId);
-  if (existing) return existing;
-  const created = getOfflineProfile(userId, null);
+  if (existing) {
+    if (displayName && existing.full_name !== displayName) {
+      const updated = { ...existing, full_name: displayName };
+      store.profiles.set(userId, updated);
+      return updated;
+    }
+    return existing;
+  }
+  const created = getOfflineProfile(userId, null, displayName);
   store.profiles.set(userId, created);
+  if (created.wallet_balance > 0) {
+    store.transactions.unshift({
+      id: crypto.randomUUID(),
+      user_id: userId,
+      order_id: null,
+      tx_type: 'topup',
+      amount: created.wallet_balance,
+      escrow_delta: 0,
+      balance_after: created.wallet_balance,
+      escrow_held_after: 0,
+      description: `Số dư chào mừng thành viên mới ${formatVnd(created.wallet_balance)}`,
+      created_at: new Date().toISOString(),
+    });
+  }
   return created;
 }
 

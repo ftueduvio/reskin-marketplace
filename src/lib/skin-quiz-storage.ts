@@ -40,3 +40,13 @@ export function markQuizSkipped(): void {
 export function markQuizCompleted(): void {
   setQuizFlowState('completed');
 }
+
+/** Xóa trạng thái luồng khảo sát (dùng khi tạo tài khoản mới hoặc đăng xuất). */
+export function clearQuizFlowState(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.removeItem(QUIZ_FLOW_STORAGE_KEY);
+  } catch {
+    // Bỏ qua khi trình duyệt chặn sessionStorage
+  }
+}
