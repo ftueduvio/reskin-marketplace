@@ -10,6 +10,7 @@ import {
   isSupabaseConfigured,
 } from '@/lib/demo-session';
 import { computeInitials, type ActiveAuthUser } from '@/lib/auth-storage';
+import { translateSupabaseAuthError } from '@/lib/auth-errors';
 
 const signUpSchema = z.object({
   fullName: z.string().trim().min(2, 'Họ và tên phải có tối thiểu 2 ký tự.').max(100),
@@ -50,16 +51,7 @@ async function writeSessionCookie(user: ActiveAuthUser): Promise<void> {
 }
 
 function mapSupabaseAuthError(message: string): string {
-  if (/already registered|already exists|duplicate/i.test(message)) {
-    return 'Email này đã được đăng ký. Vui lòng dùng email khác hoặc chuyển sang Đăng nhập.';
-  }
-  if (/invalid login credentials|invalid credentials/i.test(message)) {
-    return 'Email hoặc mật khẩu chưa chính xác. Vui lòng kiểm tra lại.';
-  }
-  if (/email not confirmed/i.test(message)) {
-    return 'Tài khoản cần xác nhận email trước khi đăng nhập.';
-  }
-  return message || 'Không thể xác thực lúc này. Vui lòng thử lại.';
+  return translateSupabaseAuthError(message);
 }
 
 /** Đăng ký tài khoản qua Supabase Auth (nếu đã cấu hình Supabase); nếu chưa cấu hình -> báo client dùng localStorage. */

@@ -18,9 +18,11 @@ import {
 } from 'lucide-react';
 import {
   signInAccountAction,
-  signUpAccountAction,
   syncLocalAuthSessionAction,
 } from '@/actions/auth';
+import type { RegisterApiResponse } from '@/app/api/auth/register/route';
+import { translateSupabaseAuthError } from '@/lib/auth-errors';
+import { createClient as createBrowserSupabase } from '@/lib/supabase/client';
 import {
   computeInitials,
   evaluatePasswordStrength,
@@ -158,32 +160,66 @@ export function AuthExperience({ isSupabaseLive }: AuthExperienceProps) {
     const cleanEmail = email.trim().toLowerCase();
 
     startTransition(async () => {
-      // 1. Thử đăng ký Supabase Auth nếu đã cấu hình môi trường
-      const serverRes = await signUpAccountAction({
-        fullName: cleanName,
-        phone: cleanPhone,
-        email: cleanEmail,
-        password,
-      });
+      // 1. Khi đã cấu hình Supabase: tạo tài khoản qua API server (email_confirm: true) để bỏ qua giới hạn gửi email,
+      //    sau đó phía client gọi signInWithPassword để đăng nhập ngay lập tức.
+      if (isSupabaseLive) {
+        try {
+          const response = await fetch('/api/auth/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              fullName: cleanName,
+              phone: cleanPhone,
+              email: cleanEmail,
+              password,
+            }),
+          });
+          const payload = (await response.json()) as RegisterApiResponse;
 
-      if (serverRes.ok) {
-        setActiveLocalUser(serverRes.user);
-        clearQuizFlowState();
-        router.push('/skin-quiz');
-        router.refresh();
-        return;
+          if (payload.ok) {
+            // Đăng nhập ngay trên trình duyệt bằng signInWithPassword
+            try {
+              const supabaseBrowser = createBrowserSupabase();
+              const { error: signInErr } = await supabaseBrowser.auth.signInWithPassword({
+                email: cleanEmail,
+                password,
+              });
+              if (signInErr) {
+                setServerFieldError({
+                  message: translateSupabaseAuthError(signInErr.message),
+                });
+                return;
+              }
+            } catch {
+              // Dự phòng gọi signInAccountAction nếu browser client chưa sẵn sàng
+              const fallbackSignIn = await signInAccountAction({ email: cleanEmail, password });
+              if (!fallbackSignIn.ok && !fallbackSignIn.fallbackLocal) {
+                setServerFieldError({ message: translateSupabaseAuthError(fallbackSignIn.error) });
+                return;
+              }
+            }
+
+            await syncLocalAuthSessionAction(payload.user);
+            setActiveLocalUser(payload.user);
+            clearQuizFlowState();
+            router.push('/skin-quiz');
+            router.refresh();
+            return;
+          }
+
+          if (!payload.fallbackLocal) {
+            setServerFieldError({
+              field: payload.field ?? (/email/i.test(payload.error) ? 'email' : undefined),
+              message: translateSupabaseAuthError(payload.error),
+            });
+            return;
+          }
+        } catch {
+          // Không gọi được API mạng -> rơi xuống chế độ cục bộ
+        }
       }
 
-      // 2. Nếu Supabase trả lỗi thật (vd email trùng) thì báo lỗi inline ngay
-      if (!serverRes.fallbackLocal) {
-        setServerFieldError({
-          field: /email/i.test(serverRes.error) ? 'email' : undefined,
-          message: serverRes.error,
-        });
-        return;
-      }
-
-      // 3. Chế độ cục bộ: lưu vào localStorage (`reskin_users` + `reskin_active_user`) và đồng bộ cookie server
+      // 2. Chế độ cục bộ: lưu vào localStorage (`reskin_users` + `reskin_active_user`) và đồng bộ cookie server
       const localRes = await registerLocalUser({
         fullName: cleanName,
         phone: cleanPhone,
@@ -229,7 +265,7 @@ export function AuthExperience({ isSupabaseLive }: AuthExperienceProps) {
         }
 
         if (!serverRes.fallbackLocal) {
-          setLoginError(serverRes.error);
+          setLoginError(translateSupabaseAuthError(serverRes.error));
           return;
         }
       }
