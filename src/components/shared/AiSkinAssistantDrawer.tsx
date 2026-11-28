@@ -150,7 +150,7 @@ export function AiSkinAssistantDrawer({ userName, skinSummary }: AiSkinAssistant
   return (
     <div
       className={cn(
-        'fixed right-4 z-40 transition-[bottom] duration-200',
+        'fixed right-3.5 z-40 transition-[bottom] duration-200 sm:right-4',
         bottomOffsetClass
       )}
     >
@@ -312,12 +312,13 @@ export function AiSkinAssistantDrawer({ userName, skinSummary }: AiSkinAssistant
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Mở Trợ lý ReSkin AI"
-          className="group flex items-center gap-2.5 rounded-full bg-gradient-to-r from-forest-900 to-jade-700 py-2 pl-2.5 pr-4 text-xs font-extrabold text-white shadow-pop transition hover:-translate-y-0.5 hover:from-forest-800 hover:to-jade-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade-500 focus-visible:ring-offset-2"
+          className="group flex items-center gap-2 rounded-full bg-gradient-to-r from-forest-900 to-jade-700 px-3.5 py-2.5 text-xs font-extrabold text-white shadow-lg transition hover:-translate-y-0.5 hover:from-forest-800 hover:to-jade-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade-500 focus-visible:ring-offset-2 sm:gap-2.5 sm:py-2 sm:pl-2.5 sm:pr-4 sm:shadow-pop"
         >
-          <span className="flex size-8 items-center justify-center rounded-full border border-white/15 bg-white/15">
-            <Sparkles className="size-4 text-jade-200" aria-hidden="true" />
+          <span className="flex size-6 items-center justify-center rounded-full border border-white/15 bg-white/15 sm:size-8">
+            <Sparkles className="size-3.5 text-jade-200 sm:size-4" aria-hidden="true" />
           </span>
-          <span>Trợ lý ReSkin AI</span>
+          <span className="sm:hidden">Hỏi AI</span>
+          <span className="hidden sm:inline">Trợ lý ReSkin AI</span>
         </button>
       )}
     </div>

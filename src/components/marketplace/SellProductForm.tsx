@@ -16,7 +16,11 @@ import {
 } from 'lucide-react';
 import type { CategorySlug, ProductCategory, ProductUndertone, VolumeTier } from '@/types/database';
 import { scanCosmeticPackagingAction } from '@/actions/skin-profile';
-import { createProductListingAction, fetchWatchlistDemandAction } from '@/actions/marketplace';
+import {
+  createProductListingAction,
+  fetchWatchlistDemandAction,
+  uploadSellerImageAction,
+} from '@/actions/marketplace';
 import { calculatePaoStatus, validateListingHygiene } from '@/lib/domain/pao';
 import { blobToBase64, compressImageToWebp, formatFileSize } from '@/lib/image-compress';
 import {
@@ -224,33 +228,56 @@ export function SellProductForm({ referenceDate }: SellProductFormProps) {
   const handleScanImageFile = async (file: File | undefined) => {
     if (!file) return;
     setScanning(true);
-    setScanNote('Đang nén ảnh sang WebP (<300KB) và đọc vỏ hộp bằng AI Scanner…');
+    setScanNote('Đang tối ưu kích thước ảnh và đọc vỏ hộp bằng AI Scanner…');
     setError(null);
     try {
-      const compressed = await compressImageToWebp(file);
+      const compressed = await compressImageToWebp(file, {
+        maxDimension: 1600,
+        targetBytes: 1_200_000,
+      });
+      const formatLabel = compressed.mimeType === 'image/webp' ? 'WebP' : 'JPEG';
       const previewUrl = URL.createObjectURL(compressed.blob);
       setCoverPhotoUrl(previewUrl);
       const base64 = await blobToBase64(compressed.blob);
-      const res = await scanCosmeticPackagingAction({
-        kind: 'image',
-        mimeType: 'image/webp',
-        base64,
-      });
+
+      // Song song: đọc OCR với đúng mimeType thực tế + tải ảnh bìa lên Storage nếu đã cấu hình Supabase
+      const [res, uploaded] = await Promise.all([
+        scanCosmeticPackagingAction({
+          kind: 'image',
+          mimeType: compressed.mimeType,
+          base64,
+        }),
+        uploadSellerImageAction({
+          bucket: 'product-media',
+          slot: 'cover',
+          mimeType: compressed.mimeType,
+          fileName: compressed.fileName,
+          base64,
+        }),
+      ]);
+
+      if (uploaded.ok) {
+        setCoverPhotoUrl(uploaded.data.url);
+      }
+
       if (res.ok) {
         if (res.data.brand) setBrand(res.data.brand);
         if (res.data.product_name) setTitle(res.data.product_name);
         if (res.data.inci_ingredients.length > 0) setInci([...res.data.inci_ingredients]);
         setPaoMonths(res.data.pao_months);
         setScanNote(
-          `Đã nén WebP (${compressed.width}px · ${formatFileSize(compressed.sizeBytes)}) và điền sẵn thông tin OCR.`
+          res.data.inci_ingredients.length > 0
+            ? `Đã tối ưu ảnh ${formatLabel} (${compressed.width}×${compressed.height}px · ${formatFileSize(compressed.sizeBytes)}) và điền sẵn thông tin OCR.`
+            : `Đã lưu ảnh bìa ${formatLabel} (${formatFileSize(compressed.sizeBytes)}). ${res.data.warning ?? res.message ?? ''}`
         );
       } else {
         setScanNote(
-          `Đã nén ảnh bìa WebP (${formatFileSize(compressed.sizeBytes)}). ${res.error}`
+          `Đã tối ưu ảnh bìa ${formatLabel} (${formatFileSize(compressed.sizeBytes)}). ${res.error}`
         );
       }
     } catch (err) {
-      setScanNote(err instanceof Error ? err.message : 'Không xử lý được ảnh vỏ hộp.');
+      setError(err instanceof Error ? err.message : 'Không xử lý được ảnh vỏ hộp.');
+      setScanNote(null);
     } finally {
       setScanning(false);
     }
@@ -259,14 +286,35 @@ export function SellProductForm({ referenceDate }: SellProductFormProps) {
   const handleCompressDocUpload = async (
     file: File | undefined,
     setter: (val: string) => void,
-    label: string
+    label: string,
+    slot: 'verification' | 'invoice' | 'batch'
   ) => {
     if (!file) return;
+    setError(null);
     try {
-      const compressed = await compressImageToWebp(file);
+      const compressed = await compressImageToWebp(file, {
+        maxDimension: 1600,
+        targetBytes: 1_400_000,
+      });
+      const formatLabel = compressed.mimeType === 'image/webp' ? 'WebP' : 'JPEG';
       const preview = URL.createObjectURL(compressed.blob);
       setter(preview);
-      setScanNote(`Đã nén ${label} sang WebP (${formatFileSize(compressed.sizeBytes)}).`);
+
+      const base64 = await blobToBase64(compressed.blob);
+      const uploaded = await uploadSellerImageAction({
+        bucket: slot === 'verification' ? 'product-media' : 'verification-docs',
+        slot,
+        mimeType: compressed.mimeType,
+        fileName: compressed.fileName,
+        base64,
+      });
+      if (uploaded.ok) {
+        setter(uploaded.data.url);
+      }
+
+      setScanNote(
+        `Đã tối ưu ${label} sang ${formatLabel} (${compressed.width}×${compressed.height}px · ${formatFileSize(compressed.sizeBytes)}).`
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : `Không đọc được ${label}.`);
     }
@@ -403,7 +451,7 @@ export function SellProductForm({ referenceDate }: SellProductFormProps) {
               ) : (
                 <Camera className="size-4" aria-hidden="true" />
               )}
-              Quét ảnh vỏ hộp (WebP)
+              Quét ảnh vỏ hộp
             </button>
             <input
               ref={scanFileRef}
@@ -715,8 +763,8 @@ export function SellProductForm({ referenceDate }: SellProductFormProps) {
           )}
         </div>
 
-        {/* 3 khung chứng từ (đổi hướng dẫn động theo product_category) */}
-        <div className="grid gap-4 lg:grid-cols-3">
+        {/* 3 khung chứng từ (1 cột gọn trên mobile, 3 cột trên desktop) */}
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-3 lg:gap-4">
           {/* Chứng từ 1: Ảnh kiểm chứng dung tích */}
           <div className="rounded-2xl border border-slate-200 bg-white p-4">
             <div className="flex items-center justify-between gap-2">
@@ -747,7 +795,8 @@ export function SellProductForm({ referenceDate }: SellProductFormProps) {
                 void handleCompressDocUpload(
                   e.target.files?.[0],
                   (u) => setVerificationPhotoUrl(u),
-                  'ảnh kiểm chứng dung tích'
+                  'ảnh kiểm chứng dung tích',
+                  'verification'
                 );
                 e.target.value = '';
               }}
@@ -795,7 +844,8 @@ export function SellProductForm({ referenceDate }: SellProductFormProps) {
                 void handleCompressDocUpload(
                   e.target.files?.[0],
                   (u) => setInvoiceUrl(u),
-                  'ảnh hóa đơn Mall'
+                  'ảnh hóa đơn Mall',
+                  'invoice'
                 );
                 e.target.value = '';
               }}
@@ -838,7 +888,8 @@ export function SellProductForm({ referenceDate }: SellProductFormProps) {
                 void handleCompressDocUpload(
                   e.target.files?.[0],
                   (u) => setBatchCodeUrl(u),
-                  'ảnh mã lô'
+                  'ảnh mã lô',
+                  'batch'
                 );
                 e.target.value = '';
               }}
@@ -847,15 +898,16 @@ export function SellProductForm({ referenceDate }: SellProductFormProps) {
         </div>
 
         {/* Lý do pass & khu vực bàn giao */}
-        <div className="grid gap-4 sm:grid-cols-[1fr_220px]">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_220px]">
           <label className="block text-xs font-bold text-slate-600">
             Lý do pass *
-            <input
+            <textarea
+              rows={2}
               required
               value={passReason}
               onChange={(e) => setPassReason(e.target.value)}
               placeholder="Chia sẻ trung thực lý do bạn muốn pass lại..."
-              className="rs-input mt-1.5"
+              className="rs-input mt-1.5 min-h-[72px] resize-y leading-relaxed"
             />
           </label>
           <label className="block text-xs font-bold text-slate-600">
@@ -881,7 +933,7 @@ export function SellProductForm({ referenceDate }: SellProductFormProps) {
         )}
 
         {/* Thanh tổng kết & nút đăng bán */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-4">
+        <div className="flex flex-col gap-2.5 border-t border-slate-100 pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
           <div className="flex items-center gap-2.5 text-xs">
             <span
               className={cn(
@@ -891,7 +943,7 @@ export function SellProductForm({ referenceDate }: SellProductFormProps) {
                   : 'border-slate-200 bg-slate-50 text-slate-500'
               )}
             >
-              <BadgeCheck className="size-3.5" aria-hidden="true" />
+              <BadgeCheck className="size-3.5 shrink-0" aria-hidden="true" />
               {willGetVerifiedBadge
                 ? 'Đủ 3 chứng từ → Tự động cấp Tích Xanh Xác Thực'
                 : 'Thiếu hóa đơn/mã lô → Đăng không Tích Xanh'}
@@ -901,7 +953,7 @@ export function SellProductForm({ referenceDate }: SellProductFormProps) {
           <button
             type="submit"
             disabled={pending || !hygiene.valid || title.trim().length < 3 || inci.length === 0}
-            className="rs-btn-primary h-12 px-7"
+            className="rs-btn-primary h-12 w-full px-7 sm:w-auto"
           >
             {pending ? (
               <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />

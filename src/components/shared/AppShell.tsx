@@ -30,16 +30,18 @@ export function AppShell({
     pathname?.startsWith('/auth/');
 
   if (isStandalone) {
-    return <div className="min-h-screen bg-canvas">{children}</div>;
+    return <div className="min-h-screen overflow-x-clip bg-canvas">{children}</div>;
   }
 
   return (
-    <>
+    <div className="min-h-screen overflow-x-clip">
       {navbar}
       {offlineBanner}
-      <main className="mx-auto w-full max-w-[1400px] px-4 pb-28 pt-6 lg:px-6">{children}</main>
+      <main className="mx-auto w-full max-w-[1400px] px-3.5 pb-24 pt-5 sm:px-4 sm:pb-12 sm:pt-6 lg:px-6">
+        {children}
+      </main>
       {footer}
       {floatingWidgets}
-    </>
+    </div>
   );
 }

@@ -232,10 +232,18 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
     });
     setDrafts((prev) => [...prev, draft]);
     try {
-      const compressed = await compressImageToWebp(file);
+      const compressed = await compressImageToWebp(file, {
+        maxDimension: 1600,
+        targetBytes: 1_200_000,
+      });
       const base64 = await blobToBase64(compressed.blob);
-      const response = await scanCosmeticPackagingAction({ kind: 'image', mimeType: 'image/webp', base64 });
-      const sizeNote = `Ảnh đã nén WebP ${compressed.width}px · ${formatFileSize(compressed.sizeBytes)}`;
+      const response = await scanCosmeticPackagingAction({
+        kind: 'image',
+        mimeType: compressed.mimeType,
+        base64,
+      });
+      const formatLabel = compressed.mimeType === 'image/webp' ? 'WebP' : 'JPEG';
+      const sizeNote = `Ảnh đã tối ưu ${formatLabel} ${compressed.width}×${compressed.height}px · ${formatFileSize(compressed.sizeBytes)}`;
       if (response.ok) {
         const finalName = response.data.product_name || fallbackMeta?.productName || '';
         const finalBrand = response.data.brand || fallbackMeta?.brand || '';

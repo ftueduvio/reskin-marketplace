@@ -498,3 +498,68 @@ export async function fetchWatchlistDemandAction(input: {
   const count = await getWatchlistDemandCount(input.title, input.brand, user.id);
   return { ok: true, data: { count } };
 }
+
+// -------------------------------------------------------------------------------------
+// 5. Tải ảnh sản phẩm / chứng từ lên Supabase Storage với contentType & đuôi file động
+//    (hỗ trợ cả image/webp lẫn image/jpeg fallback từ iOS Safari/Chrome iPhone)
+// -------------------------------------------------------------------------------------
+const uploadSellerImageSchema = z.object({
+  bucket: z.enum(['product-media', 'verification-docs']),
+  slot: z.enum(['cover', 'verification', 'invoice', 'batch']),
+  mimeType: z.enum(['image/webp', 'image/jpeg']),
+  fileName: z.string().trim().min(1).max(120),
+  base64: z.string().min(100, 'Dữ liệu ảnh không hợp lệ.').max(2_400_000, 'Ảnh vượt giới hạn dung lượng.'),
+});
+
+export async function uploadSellerImageAction(input: {
+  bucket: 'product-media' | 'verification-docs';
+  slot: 'cover' | 'verification' | 'invoice' | 'batch';
+  mimeType: 'image/webp' | 'image/jpeg';
+  fileName: string;
+  base64: string;
+}): Promise<ActionResult<{ url: string; path: string; persisted: boolean }>> {
+  const parsed = uploadSellerImageSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: firstIssue(parsed.error) };
+  }
+
+  if (!isSupabaseConfigured()) {
+    return { ok: false, error: 'Chế độ cục bộ — dùng ảnh xem trước trên trình duyệt.' };
+  }
+
+  const user = await getActiveDemoUser();
+  const ext = parsed.data.mimeType === 'image/webp' ? 'webp' : 'jpg';
+  const safeBase = parsed.data.fileName.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 32) || parsed.data.slot;
+  const storagePath = `${user.id}/listings/${Date.now()}-${parsed.data.slot}-${safeBase}.${ext}`;
+
+  try {
+    const admin = createAdminClient();
+    const buffer = Buffer.from(parsed.data.base64, 'base64');
+    const { error } = await admin.storage.from(parsed.data.bucket).upload(storagePath, buffer, {
+      contentType: parsed.data.mimeType,
+      upsert: true,
+    });
+
+    if (error) {
+      return { ok: false, error: getSupabaseErrorMessage(error, 'Không thể tải ảnh lên kho lưu trữ.') };
+    }
+
+    if (parsed.data.bucket === 'product-media') {
+      const { data: pub } = admin.storage.from('product-media').getPublicUrl(storagePath);
+      return {
+        ok: true,
+        data: { url: pub.publicUrl, path: storagePath, persisted: true },
+      };
+    }
+
+    return {
+      ok: true,
+      data: { url: storagePath, path: storagePath, persisted: true },
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: getSupabaseErrorMessage(err, 'Không thể kết nối kho lưu trữ ảnh.'),
+    };
+  }
+}

@@ -46,7 +46,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
 
   return (
     <html lang="vi" className={beVietnam.variable}>
-      <body className="min-h-screen bg-canvas font-sans text-slate-900 antialiased">
+      <body className="min-h-screen overflow-x-clip bg-canvas font-sans text-slate-900 antialiased">
         <CompareProvider catalog={catalog}>
           <AppShell
             navbar={<Navbar />}

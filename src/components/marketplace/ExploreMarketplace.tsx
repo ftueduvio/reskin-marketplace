@@ -137,6 +137,7 @@ export function ExploreMarketplace({
   const [sortBy, setSortBy] = useState<SortKey>('match');
   const [query, setQuery] = useState(initialQuery);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [quizFlowState, setQuizFlowState] = useState<QuizFlowState>('skipped');
 
   const [savedIds, setSavedIds] = useState<string[]>([...initialSavedIds]);
@@ -176,14 +177,15 @@ export function ExploreMarketplace({
     setQuery('');
   };
 
-  const hasActiveFilters =
-    area !== 'Tất cả' ||
-    selectedCategories.length > 0 ||
-    selectedVolumes.length > 0 ||
-    maxBudget < 500_000 ||
-    onlyVerified ||
-    onlyHighMatch ||
-    query.trim().length > 0;
+  const activeFilterCount =
+    (area !== 'Tất cả' ? 1 : 0) +
+    selectedCategories.length +
+    selectedVolumes.length +
+    (maxBudget < 500_000 ? 1 : 0) +
+    (onlyVerified ? 1 : 0) +
+    (onlyHighMatch ? 1 : 0);
+
+  const hasActiveFilters = activeFilterCount > 0 || query.trim().length > 0;
 
   const filteredItems = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -260,42 +262,88 @@ export function ExploreMarketplace({
     <div className="space-y-5">
       {/* Thanh thông báo khi đã bấm "Bỏ qua" hoặc tóm tắt Digital Skin ID khi đã hoàn tất */}
       {showSkippedBanner ? (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-jade-100 bg-gradient-to-r from-jade-50 to-forest-50 px-5 py-4">
-          <p className="min-w-0 flex-1 text-sm text-forest-900">
+        <div className="flex flex-col gap-3 rounded-2xl border border-jade-100 bg-gradient-to-r from-jade-50 to-forest-50 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-5">
+          <p className="w-full text-sm leading-relaxed text-forest-900 sm:min-w-0 sm:flex-1">
             <span className="font-bold text-forest-900">Bạn chưa khảo sát da</span>
             {' - Kiểm tra nhanh độ hợp da và kích ứng'}
           </p>
           <Link
             href="/skin-quiz"
-            className="inline-flex shrink-0 items-center justify-center rounded-full bg-forest-900 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-forest-800 active:bg-forest-950"
+            className="inline-flex w-full shrink-0 items-center justify-center rounded-full bg-forest-900 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-forest-800 active:bg-forest-950 sm:w-auto"
           >
             Khảo sát da
           </Link>
         </div>
       ) : (
-        <div className="rs-card flex flex-wrap items-center gap-3 px-5 py-3.5">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-jade-50 text-jade-700 ring-1 ring-jade-100">
-            <Sparkles className="size-[18px]" aria-hidden="true" />
-          </span>
-          <p className="min-w-0 flex-1 text-sm font-medium text-slate-700">
-            Các loại sản phẩm trên trang web hiện đang được cá nhân hoá theo da mặt của bạn!
-          </p>
-          <div className="flex items-center gap-2">
-            <Link href="/cabinet" className="rs-btn-outline rs-btn-sm">
+        <div className="rs-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-3.5">
+          <div className="flex w-full items-start gap-3 sm:min-w-0 sm:flex-1 sm:items-center">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-jade-50 text-jade-700 ring-1 ring-jade-100">
+              <Sparkles className="size-[18px]" aria-hidden="true" />
+            </span>
+            <p className="w-full text-sm leading-relaxed font-medium text-slate-700">
+              Các loại sản phẩm trên trang web hiện đang được cá nhân hoá theo da mặt của bạn!
+            </p>
+          </div>
+          <div className="grid w-full shrink-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
+            <Link href="/cabinet" className="rs-btn-outline rs-btn-sm justify-center">
               Tủ đồ da
             </Link>
-            <Link href="/skin-quiz" className="rs-btn-ghost rs-btn-sm text-jade-700">
+            <Link
+              href="/skin-quiz"
+              className="rs-btn-ghost rs-btn-sm justify-center border border-slate-200/80 text-jade-700 sm:border-transparent"
+            >
               Cập nhật Quiz
             </Link>
           </div>
         </div>
       )}
 
+      {/* Thanh điều khiển Bộ lọc thông minh + Sắp xếp gọn 1 hàng trên Mobile (< lg) */}
+      <div className="flex items-center gap-2 lg:hidden">
+        <button
+          type="button"
+          onClick={() => setMobileFiltersOpen((v) => !v)}
+          aria-expanded={mobileFiltersOpen}
+          className={cn(
+            'flex h-10 flex-1 items-center justify-between gap-2 rounded-xl border px-3 text-xs font-bold transition',
+            mobileFiltersOpen || activeFilterCount > 0
+              ? 'border-forest-900 bg-forest-50 text-forest-900'
+              : 'border-slate-200 bg-white text-slate-800'
+          )}
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <Filter className="size-3.5 text-jade-700" aria-hidden="true" />
+            <span>Bộ lọc ({activeFilterCount})</span>
+          </span>
+          <ChevronDown
+            className={cn('size-4 text-slate-500 transition', mobileFiltersOpen && 'rotate-180')}
+            aria-hidden="true"
+          />
+        </button>
+
+        <label className="flex h-10 flex-1 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-500">
+          <span className="sr-only">Sắp xếp</span>
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as SortKey)}
+            className="w-full bg-transparent text-xs font-bold text-slate-800 focus:outline-none"
+          >
+            <option value="match">Phù hợp da nhất</option>
+            <option value="price_asc">Giá thấp → cao</option>
+            <option value="price_desc">Giá cao → thấp</option>
+            <option value="newest">Mới đăng nhất</option>
+          </select>
+        </label>
+      </div>
+
       {/* Bố cục 3 cột độc lập chuẩn Trynest */}
       <div className="grid items-start gap-6 lg:grid-cols-[268px_minmax(0,1fr)_280px] xl:grid-cols-[268px_minmax(0,1fr)_304px]">
-        {/* ================= CỘT TRÁI: BỘ LỌC THÔNG MINH (cuộn độc lập) ================= */}
+        {/* ================= CỘT TRÁI: BỘ LỌC THÔNG MINH (gọn thả xuống trên mobile, cuộn độc lập trên desktop) ================= */}
         <aside
-          className="max-h-none overflow-visible overscroll-contain lg:sticky lg:top-[128px] lg:max-h-[calc(100vh-144px)] lg:overflow-y-auto lg:pb-6 lg:pr-1.5 reskin-sidebar-scroll"
+          className={cn(
+            mobileFiltersOpen ? 'block animate-fade-up' : 'hidden',
+            'max-h-none overflow-visible overscroll-contain lg:sticky lg:top-[128px] lg:block lg:max-h-[calc(100vh-144px)] lg:overflow-y-auto lg:pb-6 lg:pr-1.5 reskin-sidebar-scroll'
+          )}
           aria-label="Bộ lọc thông minh"
         >
           <div className="rs-card-pad space-y-5">
@@ -473,8 +521,25 @@ export function ExploreMarketplace({
             </label>
           </div>
 
-            <div className="rounded-xl bg-forest-900 px-4 py-2.5 text-center text-xs font-bold text-white tabular-nums">
+            <div className="hidden rounded-xl bg-forest-900 px-4 py-2.5 text-center text-xs font-bold text-white tabular-nums lg:block">
               Đang hiện {filteredItems.length} / {initialItems.length} sản phẩm
+            </div>
+            <div className="grid grid-cols-2 gap-2 pt-1 lg:hidden">
+              <button
+                type="button"
+                onClick={resetFilters}
+                disabled={!hasActiveFilters}
+                className="rs-btn-outline rs-btn-sm justify-center"
+              >
+                Đặt lại
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(false)}
+                className="rs-btn-primary rs-btn-sm justify-center tabular-nums"
+              >
+                Áp dụng ({filteredItems.length})
+              </button>
             </div>
           </div>
         </aside>

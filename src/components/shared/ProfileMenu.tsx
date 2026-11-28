@@ -81,7 +81,7 @@ export function ProfileMenu({
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white pl-1.5 pr-2.5 transition hover:bg-slate-50"
+        className="flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white pl-1 pr-2 transition hover:bg-slate-50 sm:h-10 sm:gap-2 sm:pl-1.5 sm:pr-2.5"
       >
         <span className="flex size-7 items-center justify-center rounded-lg bg-forest-900 text-[11px] font-bold text-white">
           {pending ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" /> : displayInitials}

@@ -64,7 +64,7 @@ const scanInputSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('image'),
     mimeType: z.enum(['image/webp', 'image/jpeg', 'image/png']),
-    base64: z.string().min(100, 'Ảnh không hợp lệ.').max(1_600_000, 'Ảnh quá lớn, vui lòng chọn ảnh nhỏ hơn.'),
+    base64: z.string().min(100, 'Ảnh không hợp lệ.').max(2_200_000, 'Ảnh quá lớn, vui lòng chọn ảnh nhỏ hơn.'),
   }),
 ]);
 
