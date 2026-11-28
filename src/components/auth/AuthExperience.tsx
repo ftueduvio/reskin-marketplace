@@ -48,17 +48,17 @@ const VALUE_PILLARS = [
   {
     icon: Sparkles,
     title: 'Cá nhân hóa theo cơ địa da',
-    description: 'Tạo Digital Skin ID 45 giây để chấm điểm hợp da 0ms và lọc chất gây kích ứng tự động.',
+    description: 'Các sản phẩm trên Reskin được cá nhân hoá theo da của bạn!',
   },
   {
     icon: BadgeCheck,
-    title: 'Kiểm chứng 3 điểm minh bạch',
-    description: 'Ảnh soi đèn flash dung tích thực, hóa đơn mua chính hãng và mã lô sản xuất rõ ràng.',
+    title: 'Kiểm chứng minh bạch',
+    description: 'Cơ chế xác thực sản phẩm an toàn qua công nghệ hỗ trợ xử lý nhanh gọn!',
   },
   {
     icon: ShieldCheck,
-    title: 'Bảo chứng Ví Escrow 2 chiều',
-    description: 'Khóa tiền an toàn đến khi quét QR bàn giao trực tiếp hoặc hết 24h thẩm định hàng.',
+    title: 'Đảm bảo tối đa an toàn giao dịch',
+    description: 'Yên tâm nhận hàng và kiểm tra hàng hoá trong 24h trước khi quyết định thanh toán!',
   },
 ] as const;
 
@@ -297,7 +297,7 @@ export function AuthExperience({ isSupabaseLive }: AuthExperienceProps) {
                 SKIN-TECH MARKETPLACE
               </p>
               <h1 className="mt-4 text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
-                Sàn pass mỹ phẩm hợp da, minh bạch & có bảo chứng
+                Sàn pass mỹ phẩm hợp da, minh bạch
               </h1>
               <p className="mt-2.5 text-sm leading-relaxed text-[#D8F3DC]/90">
                 Một tài khoản duy nhất để vừa tìm mua mỹ phẩm hợp cơ địa da, vừa đăng bán những món không còn phù hợp.
