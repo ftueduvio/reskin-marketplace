@@ -171,13 +171,15 @@ export async function saveDigitalSkinIdAction(
 }
 
 // -------------------------------------------------------------------------------------
-// 2. Quét vỏ hộp (Vision OCR) — luôn đổ ra form để người dùng xác nhận/sửa tay
+// 2. Quét vỏ hộp (Vision OCR) — khóa chặt chống bịa, luôn đổ ra form để người dùng xác nhận
 // -------------------------------------------------------------------------------------
 const visionResultSchema = z.object({
   brand: z.string().trim().max(100).default(''),
   product_name: z.string().trim().max(200).default(''),
   inci_ingredients: z.array(z.string().trim().min(1).max(150)).max(80).default([]),
   pao_months: z.number().int().min(1).max(60).nullish(),
+  readable: z.boolean().default(true),
+  warning: z.string().trim().max(400).default(''),
 });
 
 const geminiEnvelopeSchema = z.object({
@@ -190,25 +192,38 @@ const geminiEnvelopeSchema = z.object({
     .min(1),
 });
 
+const VISION_SYSTEM_INSTRUCTION = [
+  'Bạn là hệ thống OCR trích xuất văn bản nguyên văn (verbatim) từ ảnh bao bì mỹ phẩm cho sàn ReSkin.',
+  'QUY TẮC TUYỆT ĐỐI CHỐNG SUY DIỄN:',
+  '1. CHỈ trích xuất nguyên văn các thành phần INCI thực sự nhìn thấy rõ ràng từng chữ trên ảnh bao bì.',
+  '2. TUYỆT ĐỐI KHÔNG suy đoán, tự bổ sung hoặc lấy công thức INCI từ trí nhớ dựa trên tên sản phẩm, thương hiệu hay bao bì mặt trước.',
+  '3. Nếu ảnh bị mờ, rung, lóa đèn, khuất chữ hoặc chỉ chụp mặt trước không có bảng thành phần (Ingredients / Thành phần / INCI): BẮT BUỘC trả về inci_ingredients = [], readable = false, và ghi rõ warning bằng tiếng Việt yêu cầu người dùng chụp rõ mặt sau có in bảng thành phần.',
+  '4. Chỉ trả về JSON đúng cấu trúc yêu cầu, không thêm giải thích ngoài JSON.',
+].join('\n');
+
 const VISION_PROMPT = [
-  'Bạn là chuyên gia mỹ phẩm. Hãy đọc ảnh bao bì/vỏ hộp mỹ phẩm và trích xuất:',
-  '- brand: thương hiệu',
-  '- product_name: tên sản phẩm (không kèm tên thương hiệu nếu có thể)',
-  '- inci_ingredients: mảng thành phần INCI theo đúng thứ tự in trên bao bì (mỗi phần tử là 1 tên thành phần)',
-  '- pao_months: số tháng PAO (biểu tượng hũ mở nắp, ví dụ 12M -> 12). Nếu không thấy, trả 12.',
-  'TUYỆT ĐỐI KHÔNG bịa. Nếu không đọc được bảng thành phần, trả mảng rỗng. Chỉ trả về JSON.',
+  'Hãy đọc nguyên văn văn bản nhìn thấy rõ trên ảnh bao bì mỹ phẩm và trích xuất JSON:',
+  '- brand: thương hiệu nhìn thấy trên bao bì (để chuỗi rỗng "" nếu không đọc rõ)',
+  '- product_name: tên sản phẩm nhìn thấy trên bao bì (để chuỗi rỗng "" nếu không đọc rõ)',
+  '- inci_ingredients: mảng các thành phần INCI đọc được NGUYÊN VĂN theo đúng thứ tự in trên ảnh. Nếu không nhìn rõ bảng thành phần hoặc ảnh chỉ chụp mặt trước -> BẮT BUỘC trả mảng rỗng [].',
+  '- pao_months: số tháng PAO trên biểu tượng hũ mở nắp (ví dụ 12M -> 12). Nếu không thấy -> trả 12.',
+  '- readable: true nếu đọc rõ bảng thành phần INCI trên ảnh; false nếu ảnh mờ, lóa, khuất chữ hoặc không chụp mặt bảng thành phần.',
+  '- warning: nếu readable = false hoặc inci_ingredients rỗng, ghi cảnh báo tiếng Việt ngắn gọn yêu cầu chụp rõ mặt sau bao bì có bảng thành phần; nếu đọc rõ thì để "".',
 ].join('\n');
 
 async function callGeminiVision(mimeType: string, base64: string): Promise<ScannedPackaging> {
   if (!hasGeminiApiKeys()) {
     throw new Error(
-      'Chưa cấu hình GEMINI_API_KEYS hoặc GEMINI_API_KEY nên chưa quét được ảnh thật. Hãy dùng "Quét mẫu có sẵn" hoặc nhập tay.'
+      'Chưa cấu hình GEMINI_API_KEYS hoặc GEMINI_API_KEY nên chưa quét được ảnh thật. Hãy dùng "Quét mã vạch / QR bằng Camera", "Quét mẫu có sẵn" hoặc nhập tay.'
     );
   }
 
   const rotated = await callGeminiGenerateContent({
     timeoutMs: 30_000,
     body: {
+      systemInstruction: {
+        parts: [{ text: VISION_SYSTEM_INSTRUCTION }],
+      },
       contents: [
         {
           parts: [
@@ -218,7 +233,7 @@ async function callGeminiVision(mimeType: string, base64: string): Promise<Scann
         },
       ],
       generationConfig: {
-        temperature: 0.1,
+        temperature: 0,
         responseMimeType: 'application/json',
         responseSchema: {
           type: 'OBJECT',
@@ -227,8 +242,10 @@ async function callGeminiVision(mimeType: string, base64: string): Promise<Scann
             product_name: { type: 'STRING' },
             inci_ingredients: { type: 'ARRAY', items: { type: 'STRING' } },
             pao_months: { type: 'INTEGER' },
+            readable: { type: 'BOOLEAN' },
+            warning: { type: 'STRING' },
           },
-          required: ['brand', 'product_name', 'inci_ingredients', 'pao_months'],
+          required: ['brand', 'product_name', 'inci_ingredients', 'pao_months', 'readable', 'warning'],
         },
       },
     },
@@ -257,12 +274,21 @@ async function callGeminiVision(mimeType: string, base64: string): Promise<Scann
   const result = visionResultSchema.safeParse(json);
   if (!result.success) throw new Error('Kết quả nhận diện không hợp lệ. Vui lòng nhập tay.');
 
+  const cleanedInci = result.data.readable ? dedupeTags(result.data.inci_ingredients) : [];
+  const warningText =
+    cleanedInci.length === 0
+      ? result.data.warning ||
+        'Không nhìn rõ bảng thành phần INCI trên ảnh (ảnh bị mờ, khuất chữ hoặc chưa chụp mặt sau). Hệ thống không tự suy đoán — vui lòng chụp rõ mặt sau bao bì.'
+      : undefined;
+
   return {
     brand: result.data.brand,
     product_name: result.data.product_name,
-    inci_ingredients: dedupeTags(result.data.inci_ingredients),
+    inci_ingredients: cleanedInci,
     pao_months: result.data.pao_months ?? 12,
     source: 'vision',
+    readable: cleanedInci.length > 0,
+    warning: warningText,
   };
 }
 
@@ -283,6 +309,7 @@ export async function scanCosmeticPackagingAction(
         inci_ingredients: sample.inci_ingredients,
         pao_months: sample.pao_months,
         source: 'sample',
+        readable: true,
       },
       message: 'Đã đọc mẫu vỏ hộp có sẵn.',
     };
@@ -295,8 +322,9 @@ export async function scanCosmeticPackagingAction(
       data,
       message:
         data.inci_ingredients.length > 0
-          ? 'Đã đọc bao bì. Hãy kiểm tra lại thông tin trước khi lưu.'
-          : 'Chưa đọc được bảng thành phần — vui lòng bổ sung INCI thủ công.',
+          ? 'Đã trích xuất nguyên văn bảng thành phần INCI. Hãy đối chiếu lại với bao bì trước khi lưu.'
+          : (data.warning ??
+              'Không nhìn rõ bảng thành phần INCI trên ảnh. Vui lòng chụp rõ mặt sau bao bì hoặc nhập tay.'),
     };
   } catch (error) {
     return {

@@ -46,6 +46,8 @@ const nextConfig = {
       { protocol: 'https', hostname: 'picsum.photos' },
       { protocol: 'https', hostname: 'i.pravatar.cc' },
       { protocol: 'https', hostname: 'api.dicebear.com' },
+      // Kho ảnh mỹ phẩm thật từ Open Beauty Facts
+      { protocol: 'https', hostname: 'images.openbeautyfacts.org' },
       // Avatar từ OAuth (Google)
       { protocol: 'https', hostname: 'lh3.googleusercontent.com' },
     ],

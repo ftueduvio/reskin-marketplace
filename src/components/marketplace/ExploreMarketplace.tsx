@@ -1,9 +1,9 @@
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
+import { useEffect, useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
 import {
-  ArrowRight,
+  AlertTriangle,
   BadgeCheck,
   Check,
   ChevronDown,
@@ -21,6 +21,10 @@ import {
 import type { CategorySlug, DigitalSkinId, VolumeTier } from '@/types/database';
 import type { MarketplaceProduct } from '@/lib/data/marketplace';
 import type { CompatibilityResult } from '@/lib/domain/compatibility';
+import {
+  detectRoutineConflicts,
+  type RoutineCabinetItemInput,
+} from '@/lib/domain/conflict';
 import { calculatePaoStatus, type PaoTier } from '@/lib/domain/pao';
 import { toggleSavedProductAction } from '@/actions/marketplace';
 import {
@@ -30,7 +34,7 @@ import {
   VOLUME_TIER_LABELS,
   VOLUME_TIER_SHORT,
 } from '@/lib/marketplace-constants';
-import { SKIN_TYPE_LABEL } from '@/lib/skin-profile-options';
+import { getQuizFlowState, type QuizFlowState } from '@/lib/skin-quiz-storage';
 import { cn, formatVnd } from '@/lib/utils';
 import { CompatibilityRing } from './CompatibilityRing';
 import { MAX_COMPARE_ITEMS, useCompare } from './CompareContext';
@@ -46,10 +50,57 @@ interface ExploreMarketplaceProps {
   readonly initialSavedIds: readonly string[];
   readonly initialQuery: string;
   readonly digitalSkinId: DigitalSkinId | null;
+  readonly cabinetItems: readonly RoutineCabinetItemInput[];
   readonly referenceDate: string;
 }
 
 type SortKey = 'match' | 'price_asc' | 'price_desc' | 'newest';
+
+const ACTIVE_TO_ROUTINE: Record<string, { inci: string; slot: 'AM' | 'PM' | 'BOTH' }> = {
+  retinol: { inci: 'Retinol', slot: 'PM' },
+  aha: { inci: 'Glycolic Acid', slot: 'PM' },
+  bha: { inci: 'Salicylic Acid', slot: 'PM' },
+  'vitamin c': { inci: 'Ascorbic Acid', slot: 'AM' },
+  niacinamide: { inci: 'Niacinamide', slot: 'BOTH' },
+  'benzoyl peroxide': { inci: 'Benzoyl Peroxide', slot: 'PM' },
+};
+
+function buildEffectiveRoutineItems(
+  cabinetItems: readonly RoutineCabinetItemInput[],
+  skinId: DigitalSkinId | null
+): RoutineCabinetItemInput[] {
+  const safeCabinet = cabinetItems.filter((item) => item.reaction_status === 'safe');
+  if (!skinId || skinId.active_ingredients.length === 0) {
+    return safeCabinet;
+  }
+
+  const existingInci = new Set(
+    safeCabinet.flatMap((item) => item.inci_ingredients.map((i) => i.trim().toLowerCase()))
+  );
+
+  const bySlot: Record<'AM' | 'PM' | 'BOTH', string[]> = { AM: [], PM: [], BOTH: [] };
+  for (const raw of skinId.active_ingredients) {
+    const mapped = ACTIVE_TO_ROUTINE[raw.trim().toLowerCase()];
+    if (!mapped) continue;
+    if (existingInci.has(mapped.inci.toLowerCase())) continue;
+    bySlot[mapped.slot].push(mapped.inci);
+  }
+
+  const synthetic: RoutineCabinetItemInput[] = [];
+  (['AM', 'PM', 'BOTH'] as const).forEach((slot) => {
+    if (bySlot[slot].length > 0) {
+      synthetic.push({
+        id: `skin-id-actives-${slot}`,
+        product_name: 'Routine đang dùng (Digital Skin ID)',
+        inci_ingredients: bySlot[slot],
+        reaction_status: 'safe',
+        usage_slot: slot,
+      });
+    }
+  });
+
+  return [...safeCabinet, ...synthetic];
+}
 
 const CATEGORY_ORDER: readonly CategorySlug[] = [
   'sunscreen',
@@ -74,6 +125,7 @@ export function ExploreMarketplace({
   initialSavedIds,
   initialQuery,
   digitalSkinId,
+  cabinetItems,
   referenceDate,
 }: ExploreMarketplaceProps) {
   const [area, setArea] = useState<string>('Tất cả');
@@ -85,12 +137,22 @@ export function ExploreMarketplace({
   const [sortBy, setSortBy] = useState<SortKey>('match');
   const [query, setQuery] = useState(initialQuery);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+  const [quizFlowState, setQuizFlowState] = useState<QuizFlowState>('skipped');
 
   const [savedIds, setSavedIds] = useState<string[]>([...initialSavedIds]);
   const [, startSaveTransition] = useTransition();
 
+  useEffect(() => {
+    setQuizFlowState(getQuizFlowState());
+  }, []);
+
   const { compareItems, isInCompare, toggleCompare, removeFromCompare, clearCompare, openAddModal } =
     useCompare();
+
+  const effectiveRoutineItems = useMemo(
+    () => buildEffectiveRoutineItems(cabinetItems, digitalSkinId),
+    [cabinetItems, digitalSkinId]
+  );
 
   const toggleCategory = (slug: CategorySlug) => {
     setSelectedCategories((prev) =>
@@ -192,20 +254,31 @@ export function ExploreMarketplace({
     });
   };
 
+  const showSkippedBanner = quizFlowState === 'skipped' || digitalSkinId === null;
+
   return (
     <div className="space-y-5">
-      {/* Banner hồ sơ da */}
-      {digitalSkinId ? (
+      {/* Thanh thông báo khi đã bấm "Bỏ qua" hoặc tóm tắt Digital Skin ID khi đã hoàn tất */}
+      {showSkippedBanner ? (
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-jade-100 bg-gradient-to-r from-jade-50 to-forest-50 px-5 py-4">
+          <p className="min-w-0 flex-1 text-sm text-forest-900">
+            <span className="font-bold text-forest-900">Bạn chưa khảo sát da</span>
+            {' - Kiểm tra nhanh độ hợp da và kích ứng'}
+          </p>
+          <Link
+            href="/skin-quiz"
+            className="inline-flex shrink-0 items-center justify-center rounded-full bg-forest-900 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-forest-800 active:bg-forest-950"
+          >
+            Khảo sát da
+          </Link>
+        </div>
+      ) : (
         <div className="rs-card flex flex-wrap items-center gap-3 px-5 py-3.5">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-jade-50 text-jade-700 ring-1 ring-jade-100">
             <Sparkles className="size-[18px]" aria-hidden="true" />
           </span>
-          <p className="min-w-0 flex-1 text-sm text-slate-600">
-            Đang cá nhân hóa theo <span className="font-bold text-slate-900">Digital Skin ID</span>:{' '}
-            <span className="font-semibold text-forest-900">
-              {SKIN_TYPE_LABEL[digitalSkinId.skin_type]} · Undertone {digitalSkinId.undertone}
-            </span>
-            {' — điểm Skin Match được tính tức thì 0ms cho toàn bộ danh sách.'}
+          <p className="min-w-0 flex-1 text-sm font-medium text-slate-700">
+            Các loại sản phẩm trên trang web hiện đang được cá nhân hoá theo da mặt của bạn!
           </p>
           <div className="flex items-center gap-2">
             <Link href="/cabinet" className="rs-btn-outline rs-btn-sm">
@@ -215,16 +288,6 @@ export function ExploreMarketplace({
               Cập nhật Quiz
             </Link>
           </div>
-        </div>
-      ) : (
-        <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-jade-100 bg-gradient-to-r from-jade-50 to-forest-50 px-5 py-4">
-          <p className="min-w-0 flex-1 text-sm text-forest-900">
-            <span className="font-bold">Chưa có Digital Skin ID.</span> Làm quiz 45 giây để ReSkin chấm điểm hợp da và lọc dị ứng cho từng món pass.
-          </p>
-          <Link href="/skin-quiz" className="rs-btn-primary">
-            Làm Quiz 45 giây
-            <ArrowRight className="size-4" aria-hidden="true" />
-          </Link>
         </div>
       )}
 
@@ -542,6 +605,15 @@ export function ExploreMarketplace({
                   product.expiry_date,
                   referenceDate
                 );
+                const routineConflicts = detectRoutineConflicts(
+                  {
+                    title: product.title,
+                    category_slug: product.category_slug,
+                    inci_ingredients: product.inci_ingredients,
+                  },
+                  effectiveRoutineItems
+                );
+                const topConflict = routineConflicts[0] ?? null;
                 const saved = savedIds.includes(product.id);
                 const compared = isInCompare(product.id);
                 const isTopMatch = sortBy === 'match' && index === 0 && compatibility.score >= 90;
@@ -660,7 +732,7 @@ export function ExploreMarketplace({
                           )}
                         </div>
 
-                        {/* Dòng "Vì sao hợp da bạn" chuẩn Trynest */}
+                        {/* Dòng "Vì sao hợp da bạn" chuẩn Trynest + cảnh báo xung đột hoạt chất tức thì */}
                         <div
                           className={cn(
                             'rounded-xl border px-3 py-2 text-xs leading-relaxed',
@@ -674,6 +746,22 @@ export function ExploreMarketplace({
                           <span className="font-bold">Vì sao hợp da bạn: </span>
                           {compatibility.whyThisFitsYou}
                         </div>
+                        {topConflict && (
+                          <div
+                            className={cn(
+                              'flex items-start gap-2 rounded-xl border px-3 py-2 text-xs leading-relaxed',
+                              topConflict.severity === 'high'
+                                ? 'border-rose-200 bg-rose-50/80 text-rose-800'
+                                : 'border-amber-200 bg-amber-50/80 text-amber-900'
+                            )}
+                          >
+                            <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                            <span>
+                              <span className="font-bold">{topConflict.title}: </span>
+                              {topConflict.recommendation}
+                            </span>
+                          </div>
+                        )}
                       </div>
 
                       {/* Cột phải trong thẻ: Điểm Skin Match + Giá + Nút hành động */}

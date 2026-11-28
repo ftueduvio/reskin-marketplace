@@ -3,6 +3,7 @@ import { Be_Vietnam_Pro } from 'next/font/google';
 import { Navbar } from '@/components/shared/Navbar';
 import { OfflineBanner } from '@/components/shared/OfflineBanner';
 import { Footer } from '@/components/shared/Footer';
+import { AppShell } from '@/components/shared/AppShell';
 import { AiSkinAssistantDrawer } from '@/components/shared/AiSkinAssistantDrawer';
 import { CompareProvider } from '@/components/marketplace/CompareContext';
 import { StickyCompareTray } from '@/components/marketplace/StickyCompareTray';
@@ -54,19 +55,26 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang="vi" className={beVietnam.variable}>
       <body className="min-h-screen bg-canvas font-sans text-slate-900 antialiased">
         <CompareProvider catalog={catalog}>
-          <Navbar />
-          <OfflineBanner />
-          <main className="mx-auto w-full max-w-[1400px] px-4 pb-28 pt-6 lg:px-6">{children}</main>
-          <Footer />
-          <StickyCompareTray />
-          <SimulationSandboxBar
-            initialOffsetDays={simOffsetDays}
-            simulatedDateIso={simulatedDateIso}
-          />
-          <AiSkinAssistantDrawer
-            userName={viewer.user.shortName}
-            skinSummary={skinSummary}
-          />
+          <AppShell
+            navbar={<Navbar />}
+            offlineBanner={<OfflineBanner />}
+            footer={<Footer />}
+            floatingWidgets={
+              <>
+                <StickyCompareTray />
+                <SimulationSandboxBar
+                  initialOffsetDays={simOffsetDays}
+                  simulatedDateIso={simulatedDateIso}
+                />
+                <AiSkinAssistantDrawer
+                  userName={viewer.user.shortName}
+                  skinSummary={skinSummary}
+                />
+              </>
+            }
+          >
+            {children}
+          </AppShell>
         </CompareProvider>
       </body>
     </html>

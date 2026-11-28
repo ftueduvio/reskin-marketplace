@@ -5,12 +5,17 @@ import Link from 'next/link';
 import {
   ArrowLeft,
   ArrowRight,
+  BadgeCheck,
+  Camera,
   Check,
   CircleCheck,
+  ExternalLink,
   FlaskConical,
   ImagePlus,
   LoaderCircle,
   Plus,
+  QrCode,
+  ScanBarcode,
   ScanLine,
   ShieldAlert,
   Trash2,
@@ -18,7 +23,11 @@ import {
   X,
 } from 'lucide-react';
 import type { ReactionStatus, UsageSlot } from '@/types/database';
-import type { BatchAuditResult, CabinetItemInput } from '@/types/skin-tech';
+import type {
+  BarcodeLookupResponse,
+  BatchAuditResult,
+  CabinetItemInput,
+} from '@/types/skin-tech';
 import { scanCosmeticPackagingAction, submitBatchAuditAction } from '@/actions/skin-profile';
 import { computeCrossEliminationBreakdown } from '@/lib/domain/allergen';
 import { lookupInciEntry } from '@/lib/domain/inci-dictionary';
@@ -26,6 +35,7 @@ import { blobToBase64, compressImageToWebp, formatFileSize } from '@/lib/image-c
 import { SAMPLE_PACKAGES, type SamplePackage } from '@/lib/sample-packaging';
 import { PAO_MONTH_CHOICES, inferUsageSlot } from '@/lib/skin-profile-options';
 import { cn } from '@/lib/utils';
+import { BarcodeScannerModal } from './BarcodeScannerModal';
 import { InciTagEditor } from './InciTagEditor';
 
 export interface ExistingAuditItem {
@@ -52,9 +62,47 @@ interface DraftItem {
   usage_slot: UsageSlot;
   reaction_status: ReactionStatus | null;
   status: 'scanning' | 'ready' | 'error';
-  source: 'sample' | 'vision' | 'manual';
+  source: 'sample' | 'vision' | 'barcode' | 'manual';
+  barcodeCode?: string;
   note?: string;
+  noteTone?: 'info' | 'warning' | 'error';
   thumbnail?: string;
+}
+
+type BarcodeOutcomeAlert =
+  | {
+      readonly kind: 'qr_url';
+      readonly url: string;
+      readonly message: string;
+    }
+  | {
+      readonly kind: 'missing_inci';
+      readonly code: string;
+      readonly partialName: string | null;
+      readonly partialBrand?: string | null;
+      readonly message: string;
+    };
+
+function DraftThumbnail({ src, alt }: { readonly src?: string; readonly alt: string }) {
+  const [broken, setBroken] = useState(false);
+
+  if (!src || broken) {
+    return (
+      <span className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
+        <FlaskConical className="size-6" aria-hidden="true" />
+      </span>
+    );
+  }
+
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt={alt}
+      onError={() => setBroken(true)}
+      className="size-14 shrink-0 rounded-xl bg-white object-cover ring-1 ring-slate-200"
+    />
+  );
 }
 
 const MAX_DRAFTS = 12;
@@ -111,9 +159,13 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
   const [notice, setNotice] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saved, setSaved] = useState<{ result: BatchAuditResult; message: string } | null>(null);
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [barcodeLookupPending, setBarcodeLookupPending] = useState<string | null>(null);
+  const [barcodeOutcome, setBarcodeOutcome] = useState<BarcodeOutcomeAlert | null>(null);
   const [pending, startTransition] = useTransition();
   const startX = useRef<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const backLabelInputRef = useRef<HTMLInputElement>(null);
 
   const updateDraft = (tempId: string, patch: Partial<DraftItem>) =>
     setDrafts((prev) => prev.map((d) => (d.tempId === tempId ? { ...d, ...patch } : d)));
@@ -121,7 +173,7 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
   const removeDraft = (tempId: string) => {
     setDrafts((prev) => {
       const target = prev.find((d) => d.tempId === tempId);
-      if (target?.thumbnail) URL.revokeObjectURL(target.thumbnail);
+      if (target?.thumbnail?.startsWith('blob:')) URL.revokeObjectURL(target.thumbnail);
       return prev.filter((d) => d.tempId !== tempId);
     });
   };
@@ -165,9 +217,19 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
     setDrafts((prev) => [...prev, makeDraft()]);
   };
 
-  const scanFile = async (file: File) => {
+  const scanFile = async (
+    file: File,
+    fallbackMeta?: { productName?: string | null; brand?: string | null }
+  ) => {
     const thumbnail = URL.createObjectURL(file);
-    const draft = makeDraft({ status: 'scanning', source: 'vision', thumbnail, note: 'Đang nén ảnh & đọc bao bì…' });
+    const draft = makeDraft({
+      product_name: fallbackMeta?.productName ?? '',
+      brand: fallbackMeta?.brand ?? '',
+      status: 'scanning',
+      source: 'vision',
+      thumbnail,
+      note: 'Đang nén ảnh & đọc nguyên văn bảng thành phần INCI…',
+    });
     setDrafts((prev) => [...prev, draft]);
     try {
       const compressed = await compressImageToWebp(file);
@@ -175,27 +237,117 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
       const response = await scanCosmeticPackagingAction({ kind: 'image', mimeType: 'image/webp', base64 });
       const sizeNote = `Ảnh đã nén WebP ${compressed.width}px · ${formatFileSize(compressed.sizeBytes)}`;
       if (response.ok) {
+        const finalName = response.data.product_name || fallbackMeta?.productName || '';
+        const finalBrand = response.data.brand || fallbackMeta?.brand || '';
+        const hasInci = response.data.inci_ingredients.length > 0;
         updateDraft(draft.tempId, {
-          product_name: response.data.product_name,
-          brand: response.data.brand,
+          product_name: finalName,
+          brand: finalBrand,
           inci_ingredients: [...response.data.inci_ingredients],
           pao_months: response.data.pao_months,
-          usage_slot: inferUsageSlot(response.data.product_name, response.data.inci_ingredients),
+          usage_slot: inferUsageSlot(finalName, response.data.inci_ingredients),
           status: 'ready',
-          note: `${sizeNote}. Hãy kiểm tra lại thông tin do AI đọc.`,
+          noteTone: hasInci ? 'info' : 'warning',
+          note: hasInci
+            ? `${sizeNote}. Đã trích xuất nguyên văn từ ảnh — hãy kiểm tra lại trước khi tiếp tục.`
+            : `${response.data.warning ?? response.message ?? 'Không nhìn rõ bảng thành phần INCI trên ảnh. Vui lòng chụp rõ mặt sau bao bì.'} (${sizeNote})`,
         });
       } else {
-        updateDraft(draft.tempId, { status: 'error', note: `${response.error} (${sizeNote})` });
+        updateDraft(draft.tempId, {
+          status: 'error',
+          noteTone: 'error',
+          note: `${response.error} (${sizeNote})`,
+        });
       }
     } catch (error) {
       updateDraft(draft.tempId, {
         status: 'error',
+        noteTone: 'error',
         note: error instanceof Error ? error.message : 'Không xử lý được ảnh này.',
       });
     }
   };
 
-  const handleFiles = (fileList: FileList | File[] | null) => {
+  const handleBarcodeDecoded = async (code: string) => {
+    setScannerOpen(false);
+    setBarcodeOutcome(null);
+    setNotice(null);
+
+    if (drafts.length >= MAX_DRAFTS) {
+      setNotice(`Tối đa ${MAX_DRAFTS} sản phẩm mỗi lần kiểm toán.`);
+      return;
+    }
+
+    setBarcodeLookupPending(code);
+    try {
+      const res = await fetch(`/api/barcode-lookup?code=${encodeURIComponent(code)}`, {
+        method: 'GET',
+        cache: 'no-store',
+      });
+      if (!res.ok) {
+        setBarcodeOutcome({
+          kind: 'missing_inci',
+          code,
+          partialName: null,
+          message:
+            'Mã vạch chưa có đầy đủ bảng thành phần trên kho dữ liệu quốc tế. Vui lòng chụp mặt sau bao bì để quét nguyên văn chữ INCI.',
+        });
+        return;
+      }
+
+      const payload = (await res.json()) as BarcodeLookupResponse;
+      if (payload.type === 'barcode_product') {
+        const { product } = payload;
+        const draft = makeDraft({
+          product_name: product.product_name,
+          brand: product.brand,
+          inci_ingredients: [...product.inci_ingredients],
+          pao_months: 12,
+          usage_slot: inferUsageSlot(product.product_name, product.inci_ingredients),
+          status: 'ready',
+          source: 'barcode',
+          barcodeCode: payload.code,
+          thumbnail: product.image_url ?? undefined,
+          noteTone: 'info',
+          note: `Tra cứu trực tiếp từ mã vạch ${payload.code} trên Open Beauty Facts. Bạn có thể kiểm tra và chỉnh sửa trước khi sang Bước 2.`,
+        });
+        setDrafts((prev) => [draft, ...prev]);
+        return;
+      }
+
+      if (payload.type === 'qr_url') {
+        setBarcodeOutcome({
+          kind: 'qr_url',
+          url: payload.url,
+          message: payload.message,
+        });
+        return;
+      }
+
+      setBarcodeOutcome({
+        kind: 'missing_inci',
+        code: payload.code,
+        partialName: payload.partialName,
+        partialBrand: payload.partialBrand,
+        message: payload.message,
+      });
+    } catch {
+      setBarcodeOutcome({
+        kind: 'missing_inci',
+        code,
+        partialName: null,
+        message:
+          'Không thể tra cứu mã vạch lúc này. Vui lòng chụp mặt sau bao bì để quét nguyên văn chữ INCI.',
+      });
+    } finally {
+      setBarcodeLookupPending(null);
+    }
+  };
+
+  const handleFiles = (
+    fileList: FileList | File[] | null,
+    fallbackMeta?: { productName?: string | null; brand?: string | null }
+  ) => {
     if (!fileList) return;
     const files = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
     const room = MAX_DRAFTS - drafts.length;
@@ -205,7 +357,7 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
     }
     if (files.length > room) setNotice(`Chỉ thêm được ${Math.max(room, 0)} ảnh nữa (tối đa ${MAX_DRAFTS} sản phẩm).`);
     else setNotice(null);
-    files.slice(0, Math.max(room, 0)).forEach((file) => void scanFile(file));
+    files.slice(0, Math.max(room, 0)).forEach((file) => void scanFile(file, fallbackMeta));
   };
 
   const canContinueToLabel =
@@ -288,12 +440,13 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
   };
 
   const restart = () => {
-    drafts.forEach((d) => d.thumbnail && URL.revokeObjectURL(d.thumbnail));
+    drafts.forEach((d) => d.thumbnail?.startsWith('blob:') && URL.revokeObjectURL(d.thumbnail));
     setDrafts([]);
     setCursor(0);
     setSaved(null);
     setSaveError(null);
     setNotice(null);
+    setBarcodeOutcome(null);
     setStep(1);
   };
 
@@ -343,15 +496,30 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
                   handleFiles(e.dataTransfer.files);
                 }}
                 className={cn(
-                  'mt-3 flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed px-4 py-8 text-center transition',
+                  'mt-3 flex flex-col items-center gap-2.5 rounded-2xl border-2 border-dashed px-4 py-7 text-center transition',
                   dropActive ? 'border-jade-700 bg-jade-50' : 'border-slate-200 bg-slate-50/60'
                 )}
               >
                 <ImagePlus className="size-7 text-slate-400" aria-hidden="true" />
-                <p className="text-sm font-semibold text-slate-700">Kéo thả ảnh vào đây</p>
-                <button type="button" onClick={() => fileInputRef.current?.click()} className="rs-btn-outline rs-btn-sm">
-                  Chọn ảnh từ thiết bị
-                </button>
+                <p className="text-sm font-semibold text-slate-700">Kéo thả ảnh mặt sau hoặc quét mã vạch</p>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="rs-btn-outline rs-btn-sm"
+                  >
+                    Chọn ảnh từ thiết bị
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setScannerOpen(true)}
+                    disabled={barcodeLookupPending !== null}
+                    className="rs-btn-primary rs-btn-sm"
+                  >
+                    <ScanBarcode className="size-4" aria-hidden="true" />
+                    Quét mã vạch / QR bằng Camera
+                  </button>
+                </div>
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -361,6 +529,26 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
                   aria-label="Chọn ảnh vỏ hộp"
                   onChange={(e) => {
                     handleFiles(e.target.files);
+                    e.target.value = '';
+                  }}
+                />
+                <input
+                  ref={backLabelInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  className="sr-only"
+                  aria-label="Chụp ảnh mặt sau bao bì để quét INCI"
+                  onChange={(e) => {
+                    const meta =
+                      barcodeOutcome?.kind === 'missing_inci'
+                        ? {
+                            productName: barcodeOutcome.partialName,
+                            brand: barcodeOutcome.partialBrand,
+                          }
+                        : undefined;
+                    handleFiles(e.target.files, meta);
+                    setBarcodeOutcome(null);
                     e.target.value = '';
                   }}
                 />
@@ -409,6 +597,120 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
               </p>
             )}
 
+            {barcodeLookupPending && (
+              <div
+                role="status"
+                className="rs-card flex items-center gap-3 border-jade-200 bg-jade-50/60 px-4 py-3 text-sm font-semibold text-forest-900"
+              >
+                <LoaderCircle className="size-4 shrink-0 animate-spin text-jade-700" aria-hidden="true" />
+                <span>
+                  Đang tra cứu mã <span className="font-mono tabular-nums">{barcodeLookupPending}</span> trên
+                  kho dữ liệu quốc tế Open Beauty Facts…
+                </span>
+              </div>
+            )}
+
+            {/* Kết quả mã QR đường link xác thực của hãng */}
+            {barcodeOutcome?.kind === 'qr_url' && (
+              <div
+                role="status"
+                className="rs-card-pad space-y-3 border-jade-200 bg-jade-50/50"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-2.5">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-forest-900 text-white">
+                      <QrCode className="size-4" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-forest-900">{barcodeOutcome.message}</p>
+                      <p className="mt-0.5 break-all font-mono text-xs text-slate-600">
+                        {barcodeOutcome.url}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setBarcodeOutcome(null)}
+                    aria-label="Đóng thông báo mã QR"
+                    className="rounded-lg p-1 text-slate-400 transition hover:bg-white hover:text-slate-700"
+                  >
+                    <X className="size-4" aria-hidden="true" />
+                  </button>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href={barcodeOutcome.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rs-btn-primary rs-btn-sm"
+                  >
+                    Mở liên kết xác thực của hãng
+                    <ExternalLink className="size-3.5" aria-hidden="true" />
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => backLabelInputRef.current?.click()}
+                    className="rs-btn-outline rs-btn-sm"
+                  >
+                    <Camera className="size-3.5 text-jade-700" aria-hidden="true" />
+                    Chụp mặt sau để phân tích INCI
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Kết quả mã vạch chưa có đủ INCI trên Open Beauty Facts — KHÔNG bịa thành phần */}
+            {barcodeOutcome?.kind === 'missing_inci' && (
+              <div
+                role="status"
+                className="rs-card-pad space-y-3 border-amber-200 bg-amber-50/70"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-2.5">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
+                      <TriangleAlert className="size-4" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-amber-950">
+                        Chưa đủ bảng INCI cho mã{' '}
+                        <span className="font-mono tabular-nums">{barcodeOutcome.code}</span>
+                        {barcodeOutcome.partialName ? ` (${barcodeOutcome.partialName})` : ''}
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-amber-900">
+                        {barcodeOutcome.message}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setBarcodeOutcome(null)}
+                    aria-label="Đóng thông báo mã vạch"
+                    className="rounded-lg p-1 text-amber-700/70 transition hover:bg-white/70 hover:text-amber-950"
+                  >
+                    <X className="size-4" aria-hidden="true" />
+                  </button>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => backLabelInputRef.current?.click()}
+                    className="rs-btn-primary rs-btn-sm"
+                  >
+                    <Camera className="size-3.5" aria-hidden="true" />
+                    Chụp mặt sau để quét INCI thật
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="rs-btn-outline rs-btn-sm"
+                  >
+                    <ImagePlus className="size-3.5" aria-hidden="true" />
+                    Tải ảnh mặt sau từ thư viện
+                  </button>
+                </div>
+              </div>
+            )}
+
             {drafts.length === 0 ? (
               <div className="rs-card flex flex-col items-center gap-3 px-6 py-16 text-center">
                 <span className="flex size-12 items-center justify-center rounded-2xl bg-forest-50 text-forest-800">
@@ -416,21 +718,31 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
                 </span>
                 <p className="text-sm font-semibold text-slate-700">Chưa có sản phẩm nào</p>
                 <p className="max-w-sm text-xs text-slate-500">
-                  Tải ảnh vỏ hộp hoặc bấm chọn một chai mẫu ở bên trái. Thông tin OCR luôn được đổ ra form để bạn kiểm tra và chỉnh sửa.
+                  Quét mã vạch bằng Camera, tải ảnh mặt sau vỏ hộp hoặc chọn chai mẫu ở bên trái. Mọi dữ liệu luôn hiển thị rõ nguồn để bạn kiểm tra và chỉnh sửa.
                 </p>
               </div>
             ) : (
               drafts.map((draft) => (
                 <article key={draft.tempId} className="rs-card-pad space-y-4">
-                  <div className="flex items-start gap-3">
-                    {draft.thumbnail ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={draft.thumbnail} alt="Ảnh vỏ hộp đã tải lên" className="size-14 shrink-0 rounded-xl object-cover ring-1 ring-slate-200" />
-                    ) : (
-                      <span className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
-                        <FlaskConical className="size-6" aria-hidden="true" />
+                  {draft.source === 'barcode' && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-jade-100 pb-2.5">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-jade-200 bg-jade-50 px-2.5 py-1 text-[11px] font-bold text-forest-900">
+                        <BadgeCheck className="size-3.5 text-jade-700" aria-hidden="true" />
+                        Dữ liệu thật qua mã vạch (Open Beauty Facts)
                       </span>
-                    )}
+                      {draft.barcodeCode && (
+                        <span className="font-mono text-[11px] font-semibold tabular-nums text-slate-400">
+                          EAN/UPC: {draft.barcodeCode}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="flex items-start gap-3">
+                    <DraftThumbnail
+                      src={draft.thumbnail}
+                      alt={draft.product_name ? `Ảnh ${draft.product_name}` : 'Ảnh vỏ hộp đã tải lên'}
+                    />
                     <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[1fr_180px]">
                       <input
                         value={draft.product_name}
@@ -462,9 +774,22 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
                   ) : (
                     <>
                       {draft.note && (
-                        <p className={cn('flex items-start gap-2 rounded-lg px-3 py-2 text-xs', draft.status === 'error' ? 'bg-rose-50 text-rose-700' : 'bg-slate-50 text-slate-500')}>
-                          {draft.status === 'error' && <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />}
-                          {draft.note}
+                        <p
+                          className={cn(
+                            'flex items-start gap-2 rounded-lg px-3 py-2 text-xs',
+                            draft.status === 'error' || draft.noteTone === 'error'
+                              ? 'bg-rose-50 text-rose-700'
+                              : draft.noteTone === 'warning'
+                                ? 'border border-amber-200/80 bg-amber-50 text-amber-900'
+                                : 'bg-slate-50 text-slate-500'
+                          )}
+                        >
+                          {(draft.status === 'error' ||
+                            draft.noteTone === 'error' ||
+                            draft.noteTone === 'warning') && (
+                            <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                          )}
+                          <span>{draft.note}</span>
                         </p>
                       )}
                       <div>
@@ -820,6 +1145,13 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
           )}
         </div>
       )}
+
+      {/* Modal quét mã vạch / QR bằng Camera sau (hỗ trợ Safari iOS & Chrome Android) */}
+      <BarcodeScannerModal
+        open={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        onDecoded={(code) => void handleBarcodeDecoded(code)}
+      />
     </div>
   );
 }

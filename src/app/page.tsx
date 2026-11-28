@@ -1,4 +1,5 @@
 import { PageHeader } from '@/components/shared/PageHeader';
+import { HomeQuizGate } from '@/components/skin/HomeQuizGate';
 import {
   ExploreMarketplace,
   type ScoredMarketplaceItem,
@@ -31,20 +32,22 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   );
 
   return (
-    <div className="animate-fade-up">
-      <PageHeader
-        eyebrow="Khám phá · Skin-Tech Marketplace"
-        title={query ? `Kết quả cho “${query}”` : 'Khám phá mỹ phẩm hợp da'}
-        description="Mỹ phẩm pass chính hãng tại ĐH FTU — chấm điểm tương thích theo Digital Skin ID, kiểm chứng 3 điểm và bảo chứng Escrow 2 chiều."
-      />
+    <HomeQuizGate>
+      <div className="animate-fade-up">
+        <PageHeader
+          eyebrow="Khám phá · Skin-Tech Marketplace"
+          title={query ? `Kết quả cho “${query}”` : 'Khám phá mỹ phẩm hợp da'}
+        />
 
-      <ExploreMarketplace
-        initialItems={scoredItems}
-        initialSavedIds={savedIds}
-        initialQuery={query}
-        digitalSkinId={cabinet.skinId}
-        referenceDate={referenceDate}
-      />
-    </div>
+        <ExploreMarketplace
+          initialItems={scoredItems}
+          initialSavedIds={savedIds}
+          initialQuery={query}
+          digitalSkinId={cabinet.skinId}
+          cabinetItems={cabinet.items}
+          referenceDate={referenceDate}
+        />
+      </div>
+    </HomeQuizGate>
   );
 }

@@ -40,7 +40,41 @@ export interface ScannedPackaging {
   readonly inci_ingredients: readonly string[];
   readonly pao_months: number;
   readonly source: 'sample' | 'vision';
+  readonly readable?: boolean;
+  readonly warning?: string;
 }
+
+export interface BarcodeProductPayload {
+  readonly product_name: string;
+  readonly brand: string;
+  readonly image_url: string | null;
+  readonly ingredients_text: string;
+  readonly inci_ingredients: readonly string[];
+}
+
+export type BarcodeLookupResponse =
+  | {
+      readonly found: true;
+      readonly type: 'qr_url';
+      readonly url: string;
+      readonly message: string;
+    }
+  | {
+      readonly found: true;
+      readonly type: 'barcode_product';
+      readonly source: 'Open Beauty Facts';
+      readonly code: string;
+      readonly product: BarcodeProductPayload;
+    }
+  | {
+      readonly found: false;
+      readonly type: 'missing_inci';
+      readonly code: string;
+      readonly partialName: string | null;
+      readonly partialBrand?: string | null;
+      readonly imageUrl?: string | null;
+      readonly message: string;
+    };
 
 export type ScanCosmeticInput =
   | { kind: 'sample'; sampleId: string }
