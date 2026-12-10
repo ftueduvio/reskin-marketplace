@@ -287,7 +287,7 @@ export function getExpiringCabinetAlerts(
 
     const alertMessage = status.isExpired
       ? `${item.product_name} đã quá hạn sử dụng sau mở nắp ${Math.abs(status.remainingDays)} ngày trước — nên ngừng dùng để tránh kích ứng da.`
-      : `${item.product_name} còn ${status.remainingDays} ngày hạn mở nắp, hết hạn an toàn ngày ${status.safeUntilDate.split('-').reverse().join('/')}.`;
+      : `${item.product_name} còn ${status.remainingDays} ngày hạn mở nắp, khuyên dùng trước ngày ${status.safeUntilDate.split('-').reverse().join('/')}.`;
 
     alerts.push({
       itemId: item.id,

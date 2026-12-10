@@ -7,6 +7,35 @@
 
 export const USERS_STORAGE_KEY = 'reskin_users';
 export const ACTIVE_USER_STORAGE_KEY = 'reskin_active_user';
+export const INTRO_PENDING_SESSION_KEY = 'reskin_intro_pending';
+export const INTRO_DONE_SESSION_KEY = 'reskin_intro_done';
+
+/** Suy luận tên hiển thị gọn gàng từ email hoặc tên đăng nhập khi đăng nhập nhanh. */
+export function deriveDisplayName(identifier: string): string {
+  const trimmed = identifier.trim();
+  if (!trimmed) return 'Thành viên ReSkin';
+
+  if (/^0\d{9}$/.test(trimmed.replace(/[\s.-]/g, ''))) {
+    return `Thành viên ${trimmed.replace(/[\s.-]/g, '').slice(-4)}`;
+  }
+
+  const base = trimmed.includes('@') ? (trimmed.split('@')[0] ?? trimmed) : trimmed;
+  const words = base
+    .replace(/[._-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .split(' ')
+    .filter(Boolean);
+
+  if (words.length === 0) return 'Thành viên ReSkin';
+  return words
+    .map((w) => {
+      const chars = Array.from(w);
+      const first = chars[0];
+      return first ? first.toLocaleUpperCase('vi-VN') + chars.slice(1).join('') : w;
+    })
+    .join(' ');
+}
 
 export interface StoredLocalUser {
   readonly id: string;
@@ -282,37 +311,49 @@ export async function loginLocalUser(input: {
   password: string;
 }): Promise<LocalAuthOutcome> {
   const idRaw = input.identifier.trim();
+  if (!idRaw) {
+    return {
+      ok: false,
+      field: 'email',
+      error: 'Vui lòng nhập tài khoản hoặc email.',
+    };
+  }
+
   const idEmail = idRaw.toLowerCase();
   const idPhone = normalizePhone(idRaw);
 
   const users = readLocalUsers();
   const matched = users.find(
-    (u) => u.email.toLowerCase() === idEmail || (idPhone.length === 10 && normalizePhone(u.phone) === idPhone)
+    (u) =>
+      u.email.toLowerCase() === idEmail ||
+      (idPhone.length === 10 && normalizePhone(u.phone) === idPhone) ||
+      u.fullName.trim().toLowerCase() === idEmail
   );
 
-  if (!matched) {
-    return {
-      ok: false,
-      field: 'email',
-      error: 'Không tìm thấy tài khoản với email hoặc số điện thoại này.',
+  // Đăng nhập thuận tiện: không chặn sai mật khẩu, khớp tài khoản sẵn có hoặc cấp phiên tức thì
+  if (matched) {
+    const active: ActiveAuthUser = {
+      id: matched.id,
+      fullName: matched.fullName,
+      phone: matched.phone,
+      email: matched.email,
+      initials: matched.initials || computeInitials(matched.fullName),
+      mode: 'local',
     };
+    setActiveLocalUser(active);
+    return { ok: true, user: active };
   }
 
-  const passwordHash = await hashPassword(input.password);
-  if (matched.passwordHash !== passwordHash) {
-    return {
-      ok: false,
-      field: 'password',
-      error: 'Mật khẩu chưa chính xác. Vui lòng kiểm tra lại.',
-    };
-  }
-
+  const displayName = deriveDisplayName(idRaw);
+  const resolvedEmail = idRaw.includes('@')
+    ? idEmail
+    : `${idEmail.replace(/[^a-z0-9._-]/g, '') || 'member'}@reskin.local`;
   const active: ActiveAuthUser = {
-    id: matched.id,
-    fullName: matched.fullName,
-    phone: matched.phone,
-    email: matched.email,
-    initials: matched.initials || computeInitials(matched.fullName),
+    id: `local-${resolvedEmail.replace(/[^a-z0-9]/g, '').slice(0, 24) || Date.now()}`,
+    fullName: displayName,
+    phone: /^0\d{9}$/.test(idPhone) ? idPhone : '',
+    email: resolvedEmail,
+    initials: computeInitials(displayName),
     mode: 'local',
   };
   setActiveLocalUser(active);

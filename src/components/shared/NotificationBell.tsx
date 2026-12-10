@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Bell, CheckCheck } from 'lucide-react';
 import type { NotificationRow } from '@/types/database';
 import { markNotificationsReadAction } from '@/actions/notifications';
-import { cn } from '@/lib/utils';
+import { cn, formatProductTitle } from '@/lib/utils';
 
 interface NotificationBellProps {
   readonly notifications: readonly NotificationRow[];
@@ -100,9 +100,13 @@ export function NotificationBell({ notifications, unreadCount }: NotificationBel
                   />
                   <div className="min-w-0 flex-1">
                     <p className={cn('text-sm leading-snug', n.is_read ? 'text-slate-600' : 'font-semibold text-slate-900')}>
-                      {n.title}
+                      {formatProductTitle(n.title)}
                     </p>
-                    {n.body && <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-slate-500">{n.body}</p>}
+                    {n.body && (
+                      <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-slate-500">
+                        {formatProductTitle(n.body)}
+                      </p>
+                    )}
                     <p className="mt-1 text-[11px] tabular-nums text-slate-400">
                       {timeFormatter.format(new Date(n.created_at))}
                     </p>

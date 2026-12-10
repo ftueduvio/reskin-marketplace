@@ -24,6 +24,8 @@ import type { RegisterApiResponse } from '@/app/api/auth/register/route';
 import { translateSupabaseAuthError } from '@/lib/auth-errors';
 import { createClient as createBrowserSupabase } from '@/lib/supabase/client';
 import {
+  INTRO_DONE_SESSION_KEY,
+  INTRO_PENDING_SESSION_KEY,
   computeInitials,
   evaluatePasswordStrength,
   isLocalEmailTaken,
@@ -126,21 +128,11 @@ export function AuthExperience({ isSupabaseLive }: AuthExperienceProps) {
 
   const loginErrors = useMemo(() => {
     const idTrim = loginIdentifier.trim();
-    let identifierErr: string | null = null;
-    if (!idTrim) {
-      identifierErr = isSupabaseLive
-        ? 'Vui lòng nhập email đã đăng ký.'
-        : 'Vui lòng nhập email hoặc số điện thoại đã đăng ký.';
-    } else if (isSupabaseLive) {
-      identifierErr = validateEmail(idTrim);
-    } else if (!/^0\d{9}$/.test(normalizePhone(idTrim))) {
-      identifierErr = validateEmail(idTrim);
-    }
     return {
-      identifier: identifierErr,
-      password: validatePassword(loginPassword),
+      identifier: idTrim ? null : 'Vui lòng nhập tài khoản hoặc email.',
+      password: loginPassword.length > 0 ? null : 'Vui lòng nhập mật khẩu.',
     };
-  }, [loginIdentifier, loginPassword, isSupabaseLive]);
+  }, [loginIdentifier, loginPassword]);
 
   const switchTab = (next: AuthTab) => {
     setTab(next);
@@ -239,6 +231,15 @@ export function AuthExperience({ isSupabaseLive }: AuthExperienceProps) {
     });
   };
 
+  const triggerPostLoginIntro = () => {
+    try {
+      window.sessionStorage.setItem(INTRO_PENDING_SESSION_KEY, 'true');
+      window.sessionStorage.removeItem(INTRO_DONE_SESSION_KEY);
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn sessionStorage
+    }
+  };
+
   const handleLoginSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoginTouched({ identifier: true, password: true });
@@ -249,43 +250,38 @@ export function AuthExperience({ isSupabaseLive }: AuthExperienceProps) {
     const identifier = loginIdentifier.trim();
 
     startTransition(async () => {
-      // 1. Thử đăng nhập Supabase Auth nếu đã cấu hình
-      if (isSupabaseLive) {
+      // 1. Gọi server action đăng nhập thuận tiện (tự khớp Supabase hoặc kích hoạt phiên ngay, không chặn sai mật khẩu)
+      try {
         const serverRes = await signInAccountAction({
-          email: identifier.toLowerCase(),
+          email: identifier,
           password: loginPassword,
         });
 
         if (serverRes.ok) {
           setActiveLocalUser(serverRes.user);
-          setQuizFlowState(serverRes.hasSkinId ? 'completed' : 'skipped');
+          setQuizFlowState('completed');
+          triggerPostLoginIntro();
           router.push('/');
           router.refresh();
           return;
         }
-
-        if (!serverRes.fallbackLocal) {
-          setLoginError(translateSupabaseAuthError(serverRes.error));
-          return;
-        }
+      } catch {
+        // Rơi xuống chế độ cục bộ nếu kết nối server gặp sự cố
       }
 
-      // 2. Chế độ cục bộ: xác thực với `reskin_users` trong localStorage
+      // 2. Dự phòng cục bộ: luôn cấp phiên hợp lệ, không chặn mật khẩu
       const localRes = await loginLocalUser({
         identifier,
         password: loginPassword,
       });
 
-      if (!localRes.ok) {
-        setLoginError(localRes.error);
-        return;
+      if (localRes.ok) {
+        await syncLocalAuthSessionAction(localRes.user);
+        setQuizFlowState('completed');
+        triggerPostLoginIntro();
+        router.push('/');
+        router.refresh();
       }
-
-      await syncLocalAuthSessionAction(localRes.user);
-      // Đăng nhập thành công -> chuyển thẳng vào trang chủ /
-      setQuizFlowState('skipped');
-      router.push('/');
-      router.refresh();
     });
   };
 
@@ -698,8 +694,7 @@ export function AuthExperience({ isSupabaseLive }: AuthExperienceProps) {
 
               <div>
                 <label htmlFor="login-id" className="mb-1.5 block text-xs font-bold text-slate-700">
-                  {isSupabaseLive ? 'Email' : 'Email hoặc số điện thoại'}{' '}
-                  <span className="text-rose-500">*</span>
+                  Tài khoản / Email <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
                   <Mail
@@ -709,7 +704,7 @@ export function AuthExperience({ isSupabaseLive }: AuthExperienceProps) {
                   <input
                     id="login-id"
                     type="text"
-                    autoComplete="username"
+                    autoComplete="email"
                     value={loginIdentifier}
                     onChange={(e) => {
                       setLoginIdentifier(e.target.value);
@@ -717,7 +712,7 @@ export function AuthExperience({ isSupabaseLive }: AuthExperienceProps) {
                       setLoginError(null);
                     }}
                     onBlur={() => setLoginTouched((prev) => ({ ...prev, identifier: true }))}
-                    placeholder={isSupabaseLive ? 'tenban@ftu.edu.vn' : 'Email hoặc số điện thoại 10 số'}
+                    placeholder="Nhập email hoặc tên tài khoản"
                     aria-invalid={Boolean(loginTouched.identifier && loginErrors.identifier)}
                     className={cn(
                       'rs-input pl-10',

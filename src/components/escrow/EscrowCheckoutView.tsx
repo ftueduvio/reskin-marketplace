@@ -31,6 +31,7 @@ import { cn, formatProductTitle, formatVnd } from '@/lib/utils';
 import { PaoProgress } from '@/components/skin-tech/PaoProgress';
 import { ProductThumbnail } from '@/components/marketplace/ProductThumbnail';
 import { VerifiedBadge } from '@/components/marketplace/VerifiedBadge';
+import { VolumeProgress } from '@/components/marketplace/VolumeProgress';
 
 interface EscrowCheckoutViewProps {
   readonly product: MarketplaceProduct;
@@ -186,15 +187,49 @@ export function EscrowCheckoutView({
               <h2 className="text-base font-extrabold text-slate-900">
                 {formatProductTitle(product.title)}
               </h2>
-              <p className="text-xs text-slate-500 tabular-nums">
-                {VOLUME_TIER_LABELS[product.volume_tier]} · Còn {product.remaining_capacity_ml}/
-                {product.total_capacity_ml} ml · Người bán:{' '}
+              <p className="text-xs text-slate-500">
+                Người bán:{' '}
                 <span className="font-semibold text-slate-700">
-                  {product.seller?.full_name ?? 'Thành viên FTU'}
+                  {product.seller?.full_name ?? 'Thành viên ReSkin'}
                 </span>
               </p>
-              <PaoProgress status={pao} className="pt-1" />
             </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5 text-xs">
+              <p className="text-[11px] text-slate-400">Tình trạng</p>
+              <p className="mt-0.5 font-bold text-slate-900">
+                {product.volume_tier === 'unopened_100'
+                  ? 'Chưa mở nắp'
+                  : VOLUME_TIER_LABELS[product.volume_tier]}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5 text-xs">
+              <p className="text-[11px] text-slate-400">Dung tích còn lại</p>
+              <p className="mt-0.5 font-bold tabular-nums text-slate-900">
+                {product.remaining_capacity_ml} / {product.total_capacity_ml} ml
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5 text-xs">
+              <p className="text-[11px] text-slate-400">Hạn sử dụng</p>
+              <p className="mt-0.5 font-bold tabular-nums text-slate-900">
+                {product.expiry_date.split('-').reverse().join('/')}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5 text-xs">
+              <p className="text-[11px] text-slate-400">Khu vực nhận hàng</p>
+              <p className="mt-0.5 font-bold text-slate-900">{product.meetup_area}</p>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <VolumeProgress
+              remainingVolume={product.remaining_capacity_ml}
+              totalVolume={product.total_capacity_ml}
+              framed
+            />
+            <PaoProgress status={pao} framed />
           </div>
         </section>
 

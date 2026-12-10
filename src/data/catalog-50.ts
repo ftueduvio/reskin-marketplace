@@ -69,7 +69,7 @@ export const CATALOG_50: readonly CatalogSeedSpec[] = [
   {
     id: pid(1),
     seller: 'khanhlinh',
-    title: 'Madagascar Centella Air-Fit Suncream Plus SPF 50+',
+    title: 'Madagascar Centella Air-Fit Suncream Plus',
     brand: 'SKIN1004',
     category_slug: 'sunscreen',
     product_category: 'skincare_liquid',
@@ -95,7 +95,7 @@ export const CATALOG_50: readonly CatalogSeedSpec[] = [
   {
     id: pid(2),
     seller: 'thaovy',
-    title: 'Relief Sun: Rice + Probiotics SPF 50+',
+    title: 'Relief Sun: Rice + Probiotics',
     brand: 'Beauty of Joseon',
     category_slug: 'sunscreen',
     product_category: 'skincare_liquid',
@@ -121,7 +121,7 @@ export const CATALOG_50: readonly CatalogSeedSpec[] = [
   {
     id: pid(3),
     seller: 'khanhlinh',
-    title: 'Anthelios UVMune 400 Invisible Fluid SPF 50+',
+    title: 'Anthelios UVMune 400 Invisible Fluid',
     brand: 'La Roche-Posay',
     category_slug: 'sunscreen',
     product_category: 'skincare_liquid',
@@ -147,7 +147,7 @@ export const CATALOG_50: readonly CatalogSeedSpec[] = [
   {
     id: pid(13),
     seller: 'thaovy',
-    title: 'Perfect UV Sunscreen Skincare Milk SPF 50+',
+    title: 'Perfect UV Sunscreen Skincare Milk',
     brand: 'Anessa',
     category_slug: 'sunscreen',
     product_category: 'skincare_liquid',
@@ -173,7 +173,7 @@ export const CATALOG_50: readonly CatalogSeedSpec[] = [
   {
     id: pid(14),
     seller: 'khanhlinh',
-    title: 'UV Aqua Rich Watery Essence SPF 50+',
+    title: 'UV Aqua Rich Watery Essence',
     brand: 'Bioré',
     category_slug: 'sunscreen',
     product_category: 'skincare_liquid',
@@ -199,7 +199,7 @@ export const CATALOG_50: readonly CatalogSeedSpec[] = [
   {
     id: pid(15),
     seller: 'thaovy',
-    title: 'The Originals Proteos Screen SPF 50+ Fluid',
+    title: 'The Originals Proteos Screen Fluid',
     brand: 'MartiDerm',
     category_slug: 'sunscreen',
     product_category: 'skincare_liquid',
@@ -225,7 +225,7 @@ export const CATALOG_50: readonly CatalogSeedSpec[] = [
   {
     id: pid(16),
     seller: 'khanhlinh',
-    title: 'Sun Dry Touch Oil Control Gel-Cream SPF 50+',
+    title: 'Sun Dry Touch Oil Control Gel-Cream',
     brand: 'Eucerin',
     category_slug: 'sunscreen',
     product_category: 'skincare_liquid',
@@ -251,7 +251,7 @@ export const CATALOG_50: readonly CatalogSeedSpec[] = [
   {
     id: pid(17),
     seller: 'thaovy',
-    title: 'Laser Sunscreen 100 SPF 50+ PA+++',
+    title: 'Laser Sunscreen 100',
     brand: 'Cell Fusion C',
     category_slug: 'sunscreen',
     product_category: 'skincare_liquid',
@@ -1337,7 +1337,7 @@ export const CATALOG_50: readonly CatalogSeedSpec[] = [
   {
     id: pid(49),
     seller: 'thaovy',
-    title: 'Black Cushion SPF 34 PA++',
+    title: 'Black Cushion',
     brand: 'HERA',
     category_slug: 'cushion',
     product_category: 'liquid_lip_cushion',

@@ -186,7 +186,7 @@ export function ArbitrationPanel({ disputedOrders, isAdmin }: ArbitrationPanelPr
                     {order.product && (
                       <ProductThumbnail
                         src={order.product.verification_photo_url ?? order.product.cover_photo_url}
-                        alt={order.product.title}
+                        alt={formatProductTitle(order.product.title)}
                         brand={order.product.brand}
                         categorySlug={order.product.category_slug}
                         productCategory={order.product.product_category}

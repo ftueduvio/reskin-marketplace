@@ -56,8 +56,8 @@ const GROUP_META: Record<1 | 2 | 3, { title: string; subtitle: string }> = {
     subtitle: 'Chấm điểm cá nhân hóa theo Hồ sơ cơ địa da, Danh sách thành phần cần tránh và tủ đồ hiện tại của bạn',
   },
   2: {
-    title: '2. Giá bán, Dung tích thực tế & Hạn mở nắp',
-    subtitle: 'Đối chiếu chi phí thực tế, mức dung dịch còn lại và hạn sử dụng an toàn sau mở nắp',
+    title: '2. Giá bán, Tình trạng & Hạn sử dụng',
+    subtitle: 'Đối chiếu chi phí thực tế, tình trạng sản phẩm, dung tích còn lại và hạn sử dụng sau mở nắp',
   },
   3: {
     title: '3. Chứng từ 3 mức an toàn & Giao nhận tại FTU',
@@ -211,18 +211,28 @@ export function CompareTableView({
         },
       },
       {
-        id: 'volume',
-        label: 'Tình trạng & Dung tích',
+        id: 'condition',
+        label: 'Tình trạng sản phẩm',
+        group: 2,
+        signature: (x) => x.product.volume_tier,
+        render: (x) => (
+          <span className="text-xs font-bold text-slate-800">
+            {x.product.volume_tier === 'unopened_100'
+              ? 'Chưa mở nắp'
+              : VOLUME_TIER_LABELS[x.product.volume_tier]}
+          </span>
+        ),
+      },
+      {
+        id: 'capacity',
+        label: 'Dung tích còn lại',
         group: 2,
         signature: (x) =>
-          `${x.product.volume_tier}-${x.product.remaining_capacity_ml}/${x.product.total_capacity_ml}`,
+          `${x.product.remaining_capacity_ml}/${x.product.total_capacity_ml}`,
         render: (x) => (
-          <div className="space-y-0.5 text-xs">
-            <p className="font-bold text-slate-800">{VOLUME_TIER_LABELS[x.product.volume_tier]}</p>
-            <p className="tabular-nums text-slate-500">
-              Còn {x.product.remaining_capacity_ml} / {x.product.total_capacity_ml} ml
-            </p>
-          </div>
+          <span className="text-xs font-bold tabular-nums text-slate-800">
+            {x.product.remaining_capacity_ml} / {x.product.total_capacity_ml} ml
+          </span>
         ),
       },
       {
@@ -273,7 +283,7 @@ export function CompareTableView({
       },
       {
         id: 'delivery',
-        label: 'Khu vực & Hình thức nhận',
+        label: 'Khu vực nhận hàng',
         group: 3,
         signature: (x) => `${x.product.meetup_area}-${x.product.seller?.trust_score ?? ''}`,
         render: (x) => (

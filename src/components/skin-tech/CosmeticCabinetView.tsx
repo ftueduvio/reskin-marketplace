@@ -33,7 +33,7 @@ import {
 import { classifyInciList } from '@/lib/domain/inci-dictionary';
 import { calculatePaoStatus, getExpiringCabinetAlerts } from '@/lib/domain/pao';
 import { PAO_MONTH_CHOICES } from '@/lib/skin-profile-options';
-import { cn } from '@/lib/utils';
+import { cn, formatProductTitle } from '@/lib/utils';
 import { Modal } from '@/components/ui/Modal';
 import { DigitalSkinIdCard } from './DigitalSkinIdCard';
 import { InciTagEditor } from './InciTagEditor';
@@ -359,7 +359,9 @@ export function CosmeticCabinetView({ items, blacklist, skinId, userName, refere
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-slate-400">{item.brand || 'Chưa rõ hãng'}</p>
-                      <h3 className="mt-0.5 line-clamp-2 text-[15px] font-bold leading-snug text-slate-900">{item.product_name}</h3>
+                      <h3 className="mt-0.5 line-clamp-2 text-[15px] font-bold leading-snug text-slate-900">
+                        {formatProductTitle(item.product_name)}
+                      </h3>
                     </div>
                     <span className={cn('rs-chip shrink-0', safe ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-rose-200 bg-rose-50 text-rose-700')}>
                       {safe ? '🟢 Hợp da' : '🔴 Kích ứng'}

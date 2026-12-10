@@ -1,6 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
+import { PostLoginIntroOrchestrator } from '@/components/intro/PostLoginIntroOrchestrator';
 import { AuthSessionProvider } from './AuthSessionContext';
 
 interface AppShellProps {
@@ -50,6 +51,7 @@ export function AppShell({
           </main>
           {footer}
           {floatingWidgets}
+          <PostLoginIntroOrchestrator />
         </div>
       )}
     </AuthSessionProvider>

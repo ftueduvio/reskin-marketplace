@@ -37,6 +37,7 @@ import { cn, formatVnd } from '@/lib/utils';
 import { BarcodeScannerModal } from '@/components/skin-tech/BarcodeScannerModal';
 import { InciTagEditor } from '@/components/skin-tech/InciTagEditor';
 import { PaoProgress } from '@/components/skin-tech/PaoProgress';
+import { VolumeProgress } from './VolumeProgress';
 
 interface SellProductFormProps {
   readonly referenceDate: string;
@@ -761,13 +762,18 @@ export function SellProductForm({ referenceDate }: SellProductFormProps) {
             </label>
           </div>
 
-          {/* Thanh theo dõi hạn mở nắp + cảnh báo nếu vi phạm */}
-          <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
-            <PaoProgress status={livePao} />
+          {/* 2 thanh tiến trình trực quan: Dung tích còn lại + Hạn sử dụng sau mở nắp */}
+          <div className="space-y-3">
+            <VolumeProgress
+              remainingVolume={remainingCapacity}
+              totalVolume={totalCapacity}
+              framed
+            />
+            <PaoProgress status={livePao} framed />
             {!hygiene.valid && (
               <div
                 role="alert"
-                className="mt-3 flex items-start gap-2.5 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800"
+                className="flex items-start gap-2.5 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800"
               >
                 <AlertTriangle className="mt-0.5 size-4 shrink-0 text-rose-600" aria-hidden="true" />
                 <ul className="space-y-1">

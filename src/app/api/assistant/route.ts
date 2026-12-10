@@ -21,7 +21,7 @@ import {
 } from '@/lib/knowledge-retriever';
 import { SKIN_TYPE_LABEL } from '@/lib/skin-profile-options';
 import { callGeminiGenerateContent, hasGeminiApiKeys } from '@/lib/gemini-rotator';
-import { formatVnd } from '@/lib/utils';
+import { formatProductTitle, formatVnd } from '@/lib/utils';
 import type { CompatibilityTier } from '@/lib/domain/compatibility';
 import type { VoucherRow } from '@/types/database';
 
@@ -74,7 +74,7 @@ type ScoredMarketplaceProduct = ReturnType<
 function mapSuggestedProducts(items: readonly ScoredMarketplaceProduct[]): AssistantSuggestedProduct[] {
   return items.map(({ product, compatibility }) => ({
     id: product.id,
-    title: product.title,
+    title: formatProductTitle(product.title),
     brand: product.brand,
     price: product.price,
     score: compatibility.score,
@@ -477,7 +477,7 @@ function buildDeterministicReply(params: {
 
   const lines = top.map(
     ({ product, compatibility }, i) =>
-      `${i + 1}. **${product.brand} ${product.title}** — **${formatVnd(product.price)}** · Skin Match **${compatibility.score}/100**\n   _${compatibility.whyThisFitsYou}_`
+      `${i + 1}. **${product.brand} ${formatProductTitle(product.title)}** — **${formatVnd(product.price)}** · Độ hợp da **${compatibility.score}/100**\n   _${compatibility.whyThisFitsYou}_`
   );
 
   return {
@@ -547,7 +547,7 @@ export async function POST(request: Request) {
       .slice(0, 12)
       .map(
         ({ product, compatibility }) =>
-          `- [${product.category_slug}] ${product.brand} ${product.title} | Giá ${formatVnd(product.price)} | ${product.volume_tier} | ${product.meetup_area} | 3 mức an toàn: ${product.is_verified ? 'Có' : 'Chưa'} | Độ hợp da: ${compatibility.score}/100 (${compatibility.whyThisFitsYou})`
+          `- [${product.category_slug}] ${product.brand} ${formatProductTitle(product.title)} | Giá ${formatVnd(product.price)} | ${product.volume_tier} | ${product.meetup_area} | 3 mức an toàn: ${product.is_verified ? 'Có' : 'Chưa'} | Độ hợp da: ${compatibility.score}/100 (${compatibility.whyThisFitsYou})`
       )
       .join('\n');
 
@@ -556,7 +556,7 @@ export async function POST(request: Request) {
         ? `\nSản phẩm lọc khớp trực tiếp yêu cầu hiện tại (từ kho ${scoredProducts.length} món):\n${fallback.suggestedProducts
             .map(
               (p) =>
-                `- ${p.brand} ${p.title} | Giá ${formatVnd(p.price)} | Độ hợp da ${p.score}/100 | ${p.volumeTier} | 3 mức an toàn: ${p.isVerified ? 'Có' : 'Chưa'}`
+                `- ${p.brand} ${formatProductTitle(p.title)} | Giá ${formatVnd(p.price)} | Độ hợp da ${p.score}/100 | ${p.volumeTier} | 3 mức an toàn: ${p.isVerified ? 'Có' : 'Chưa'}`
             )
             .join('\n')}`
         : '';

@@ -17,6 +17,7 @@ export function formatVnd(amount: number): string {
  * Chuẩn hóa tên sản phẩm hiển thị gọn đẹp, tự nhiên:
  * - Gỡ bỏ đuôi mã màu rườm rà (" - Màu #1966 Rouge Libre", "(#21 Light Beige · #NeutralTone)", "(#03 Linen)")
  * - Gỡ bỏ hashtag tone màu trùng lặp trong tiêu đề (#NeutralTone / #WarmTone / #CoolTone)
+ * - Gỡ bỏ các cụm chỉ số chống nắng kỹ thuật rườm rà khỏi tiêu đề (SPF 50+ PA+++, SPF50+, SPF 35, PA++++...)
  * - Viết hoa chữ cái đầu nếu người dùng tự đăng nhập chữ thường
  */
 export function formatProductTitle(rawTitle: string): string {
@@ -32,10 +33,14 @@ export function formatProductTitle(rawTitle: string): string {
   // Xóa mọi hashtag tone màu rời kèm dấu ngăn cách dư thừa
   cleaned = cleaned.replace(/\s*[·|•\-]?\s*#(?:neutral|warm|cool)tone\b/gi, '');
 
+  // Xóa các cụm chỉ số chống nắng như "SPF 50+ PA+++", "SPF50+", "SPF 34", "PA++++", "PA+++"
+  cleaned = cleaned.replace(/\bSPF\s*\d+\+?(?:\s*\/?\s*PA\+{1,4})?/gi, ' ');
+  cleaned = cleaned.replace(/\bPA\+{1,4}(?=\s|$|[,.)\-–—/])/gi, ' ');
+
   // Dọn dấu ngoặc rỗng hoặc dấu ngăn cách thừa ở cuối
   cleaned = cleaned
     .replace(/\(\s*\)/g, '')
-    .replace(/\s+[·|•\-–—]\s*$/g, '')
+    .replace(/\s+[·|•\-–—/]\s*$/g, '')
     .replace(/\s+/g, ' ')
     .trim();
 

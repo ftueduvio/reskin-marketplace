@@ -421,10 +421,10 @@ export function ExploreMarketplace({
             </div>
           </div>
 
-          {/* Tình trạng & dung tích */}
+          {/* Tình trạng sản phẩm */}
           <div>
             <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-              Tình trạng & Dung tích
+              Tình trạng sản phẩm
             </p>
             <div className="space-y-1.5">
               {VOLUME_ORDER.map((tier) => {

@@ -7,7 +7,7 @@ import type { MarketplaceProduct } from '@/lib/data/marketplace';
 import type { CompatibilityResult } from '@/lib/domain/compatibility';
 import type { RoutineConflict } from '@/lib/domain/conflict';
 import type { PaoStatusResult, PaoTier } from '@/lib/domain/pao';
-import { CATEGORY_LABELS, VOLUME_TIER_SHORT } from '@/lib/marketplace-constants';
+import { CATEGORY_LABELS, VOLUME_TIER_LABELS } from '@/lib/marketplace-constants';
 import { UNDERTONE_CHIP_LABEL_VI } from '@/lib/skin-profile-options';
 import { cn, formatVnd } from '@/lib/utils';
 import { CompatibilityRing } from './CompatibilityRing';
@@ -142,11 +142,15 @@ export const MarketplaceProductCard = memo(function MarketplaceProductCard({
             </button>
           </div>
 
-          {/* Metadata dung tích + Sắc độ + 3 mức an toàn + Hạn mở nắp */}
+          {/* Metadata độc lập: Tình trạng · Dung tích còn lại · Sắc độ · 3 mức an toàn · Hạn mở nắp */}
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="rs-chip border-slate-200 bg-slate-50 font-semibold text-slate-700 tabular-nums">
-              {VOLUME_TIER_SHORT[product.volume_tier]} · {product.remaining_capacity_ml}/
-              {product.total_capacity_ml} ml
+            <span className="rs-chip border-slate-200 bg-slate-50 font-semibold text-slate-700">
+              {product.volume_tier === 'unopened_100'
+                ? 'Chưa mở nắp'
+                : VOLUME_TIER_LABELS[product.volume_tier]}
+            </span>
+            <span className="rs-chip border-slate-200 bg-white font-semibold tabular-nums text-slate-700">
+              {product.remaining_capacity_ml} / {product.total_capacity_ml} ml
             </span>
             {product.undertone !== 'None' && (
               <span className="rs-chip border-violet-200 bg-violet-50 text-violet-700">
@@ -159,7 +163,9 @@ export const MarketplaceProductCard = memo(function MarketplaceProductCard({
                 <span className="h-1.5 w-10 overflow-hidden rounded-full bg-slate-100">
                   <span
                     className={cn('block h-full rounded-full', PAO_BAR_COLOR[pao.tier])}
-                    style={{ width: `${Math.max(8, pao.elapsedPercent)}%` }}
+                    style={{
+                      width: `${pao.isExpired ? 0 : Math.max(8, 100 - pao.elapsedPercent)}%`,
+                    }}
                   />
                 </span>
                 <span className="tabular-nums">

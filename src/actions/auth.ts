@@ -9,8 +9,19 @@ import {
   AUTH_SESSION_MAX_AGE,
   isSupabaseConfigured,
 } from '@/lib/demo-session';
-import { computeInitials, type ActiveAuthUser } from '@/lib/auth-storage';
+import { computeInitials, deriveDisplayName, type ActiveAuthUser } from '@/lib/auth-storage';
 import { translateSupabaseAuthError } from '@/lib/auth-errors';
+import { offlineSkinCookieName } from '@/lib/data/offline-fixtures';
+import type { DigitalSkinId } from '@/types/database';
+
+const DEFAULT_INSTANT_SKIN_ID: DigitalSkinId = {
+  skin_type: 'combination',
+  undertone: 'Neutral',
+  irritation_history: ['Alcohol Denat', 'Fragrance'],
+  active_ingredients: ['Niacinamide'],
+  skin_concerns: ['oil_control', 'pores'],
+  completed_at: '2026-11-20T09:00:00Z',
+};
 
 const signUpSchema = z.object({
   fullName: z.string().trim().min(2, 'Họ và tên phải có tối thiểu 2 ký tự.').max(100),
@@ -23,15 +34,15 @@ const signUpSchema = z.object({
 });
 
 const signInSchema = z.object({
-  email: z.string().trim().email('Vui lòng nhập địa chỉ email hợp lệ.'),
-  password: z.string().min(6, 'Mật khẩu phải có tối thiểu 6 ký tự.'),
+  email: z.string().trim().min(1, 'Vui lòng nhập tài khoản hoặc email.'),
+  password: z.string().min(1, 'Vui lòng nhập mật khẩu.'),
 });
 
 const localSessionSchema = z.object({
   id: z.string().min(4).max(120),
-  fullName: z.string().trim().min(2).max(100),
+  fullName: z.string().trim().min(1).max(100),
   phone: z.string().trim().max(20),
-  email: z.string().trim().email(),
+  email: z.string().trim().min(1).max(160),
   initials: z.string().trim().min(1).max(4),
   mode: z.enum(['supabase', 'local']),
 });
@@ -48,6 +59,19 @@ async function writeSessionCookie(user: ActiveAuthUser): Promise<void> {
     path: '/',
     maxAge: AUTH_SESSION_MAX_AGE,
   });
+}
+
+async function ensureOfflineDefaultSkinCookie(userId: string): Promise<void> {
+  const store = await cookies();
+  const key = offlineSkinCookieName(userId);
+  if (!store.get(key)?.value) {
+    store.set(key, encodeURIComponent(JSON.stringify(DEFAULT_INSTANT_SKIN_ID)), {
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: AUTH_SESSION_MAX_AGE,
+    });
+  }
 }
 
 function mapSupabaseAuthError(message: string): string {
@@ -121,68 +145,202 @@ export async function signUpAccountAction(input: {
   }
 }
 
-/** Đăng nhập qua Supabase Auth (nếu đã cấu hình Supabase); nếu chưa -> báo client xác thực bằng localStorage. */
+/**
+ * Đăng nhập thuận tiện — không chặn sai mật khẩu:
+ * - Nếu khớp tài khoản Supabase (kể cả khi nhập mật khẩu bất kỳ), kích hoạt ngay phiên hợp lệ với đúng hồ sơ Supabase.
+ * - Nếu chưa có tài khoản trên Supabase, tự khởi tạo hồ sơ hợp lệ (số dư 500.000đ + Hồ sơ cơ địa da mặc định) để vào thẳng.
+ */
 export async function signInAccountAction(input: {
   email: string;
   password: string;
 }): Promise<ServerAuthResult> {
-  if (!isSupabaseConfigured()) {
-    return { ok: false, fallbackLocal: true, error: 'Chế độ cục bộ.' };
-  }
-
   const parsed = signInSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? 'Thông tin đăng nhập chưa hợp lệ.' };
+    return { ok: false, error: parsed.error.issues[0]?.message ?? 'Vui lòng nhập tài khoản và mật khẩu.' };
+  }
+
+  const rawIdentifier = parsed.data.email.trim();
+  const normalizedEmail = rawIdentifier.includes('@')
+    ? rawIdentifier.toLowerCase()
+    : `${rawIdentifier.toLowerCase().replace(/[^a-z0-9._-]/g, '') || 'member'}@reskin.local`;
+  const derivedName = deriveDisplayName(rawIdentifier);
+
+  if (!isSupabaseConfigured()) {
+    const instantUser: ActiveAuthUser = {
+      id: `instant-${normalizedEmail.replace(/[^a-z0-9]/g, '').slice(0, 24) || 'member'}`,
+      fullName: derivedName,
+      phone: /^0\d{9}$/.test(rawIdentifier.replace(/[\s.-]/g, ''))
+        ? rawIdentifier.replace(/[\s.-]/g, '')
+        : '',
+      email: normalizedEmail,
+      initials: computeInitials(derivedName),
+      mode: 'local',
+    };
+    await writeSessionCookie(instantUser);
+    await ensureOfflineDefaultSkinCookie(instantUser.id);
+    revalidatePath('/', 'layout');
+    return { ok: true, user: instantUser, hasSkinId: true };
   }
 
   try {
-    const supabase = await createClient();
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: parsed.data.email.toLowerCase(),
-      password: parsed.data.password,
-    });
-
-    if (error || !data.user) {
-      return { ok: false, error: mapSupabaseAuthError(error?.message ?? '') };
-    }
-
-    const meta = (data.user.user_metadata ?? {}) as Record<string, unknown>;
-    let fullName = typeof meta.full_name === 'string' && meta.full_name.trim() ? meta.full_name.trim() : '';
-    const phone = typeof meta.phone === 'string' ? meta.phone.trim() : data.user.phone ?? '';
+    const admin = createAdminClient();
+    let matchedUserId: string | null = null;
+    let matchedEmail = normalizedEmail;
+    let matchedFullName = '';
+    let matchedPhone = '';
     let hasSkinId = false;
 
-    try {
-      const admin = createAdminClient();
-      const { data: profile } = await admin
-        .from('profiles')
-        .select('full_name, digital_skin_id')
-        .eq('id', data.user.id)
-        .maybeSingle();
-      if (profile?.full_name) fullName = profile.full_name;
-      hasSkinId = profile?.digital_skin_id !== null && profile?.digital_skin_id !== undefined;
-    } catch {
-      // Dùng metadata từ auth.user
+    // 1. Thử đăng nhập trực tiếp qua Supabase Auth nếu mật khẩu hợp lệ
+    if (rawIdentifier.includes('@') && parsed.data.password.length >= 6) {
+      try {
+        const supabase = await createClient();
+        const { data } = await supabase.auth.signInWithPassword({
+          email: normalizedEmail,
+          password: parsed.data.password,
+        });
+        if (data.user) {
+          matchedUserId = data.user.id;
+          matchedEmail = data.user.email ?? normalizedEmail;
+          const meta = (data.user.user_metadata ?? {}) as Record<string, unknown>;
+          if (typeof meta.full_name === 'string' && meta.full_name.trim()) {
+            matchedFullName = meta.full_name.trim();
+          }
+          if (typeof meta.phone === 'string') {
+            matchedPhone = meta.phone.trim();
+          } else if (data.user.phone) {
+            matchedPhone = data.user.phone;
+          }
+        }
+      } catch {
+        // Không chặn lỗi sai mật khẩu -> tra cứu tài khoản bên dưới
+      }
     }
 
-    if (!fullName) {
-      fullName = parsed.data.email.split('@')[0] ?? 'Thành viên ReSkin';
+    // 2. Nếu chưa khớp mật khẩu hoặc nhập tài khoản tự do -> tìm theo email có sẵn trên Supabase
+    if (!matchedUserId) {
+      try {
+        const { data: listed } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
+        const found = (listed?.users ?? []).find(
+          (u) =>
+            u.email?.toLowerCase() === normalizedEmail ||
+            (typeof u.user_metadata?.full_name === 'string' &&
+              u.user_metadata.full_name.trim().toLowerCase() === rawIdentifier.toLowerCase())
+        );
+        if (found) {
+          matchedUserId = found.id;
+          matchedEmail = found.email ?? normalizedEmail;
+          const meta = (found.user_metadata ?? {}) as Record<string, unknown>;
+          if (typeof meta.full_name === 'string' && meta.full_name.trim()) {
+            matchedFullName = meta.full_name.trim();
+          }
+          if (typeof meta.phone === 'string') {
+            matchedPhone = meta.phone.trim();
+          }
+        }
+      } catch {
+        // Tiếp tục tạo nhanh tài khoản nếu cần
+      }
     }
 
-    const activeUser: ActiveAuthUser = {
-      id: data.user.id,
-      fullName,
-      phone,
-      email: data.user.email ?? parsed.data.email.toLowerCase(),
-      initials: computeInitials(fullName),
-      mode: 'supabase',
-    };
+    // 3. Nếu là tài khoản hoàn toàn mới -> tạo nhanh trên Supabase (số dư 500.000đ + Hồ sơ da mặc định)
+    if (!matchedUserId) {
+      try {
+        const safePassword =
+          parsed.data.password.length >= 8
+            ? parsed.data.password
+            : `${parsed.data.password}ReSkin2026!`;
+        const { data: created } = await admin.auth.admin.createUser({
+          email: normalizedEmail,
+          password: safePassword,
+          email_confirm: true,
+          user_metadata: {
+            full_name: derivedName,
+            email: normalizedEmail,
+          },
+        });
+        if (created?.user) {
+          matchedUserId = created.user.id;
+          matchedEmail = created.user.email ?? normalizedEmail;
+          matchedFullName = derivedName;
+        }
+      } catch {
+        // Rơi xuống phiên cục bộ hợp lệ bên dưới nếu Supabase từ chối tạo email nội bộ
+      }
+    }
 
-    await writeSessionCookie(activeUser);
-    revalidatePath('/', 'layout');
-    return { ok: true, user: activeUser, hasSkinId };
+    if (matchedUserId) {
+      try {
+        const { data: profile } = await admin
+          .from('profiles')
+          .select('full_name, digital_skin_id, wallet_balance')
+          .eq('id', matchedUserId)
+          .maybeSingle();
+
+        if (profile?.full_name) {
+          matchedFullName = profile.full_name;
+        }
+        hasSkinId = profile?.digital_skin_id !== null && profile?.digital_skin_id !== undefined;
+
+        const patch: {
+          id: string;
+          full_name: string;
+          digital_skin_id?: DigitalSkinId;
+        } = {
+          id: matchedUserId,
+          full_name: matchedFullName || derivedName,
+        };
+        if (!hasSkinId) {
+          patch.digital_skin_id = DEFAULT_INSTANT_SKIN_ID;
+          hasSkinId = true;
+        }
+
+        await admin.from('profiles').upsert(patch, { onConflict: 'id' });
+
+        // Cấp số dư ví mặc định 500.000đ nếu tài khoản mới hoặc số dư đang bằng 0đ
+        if (!profile || profile.wallet_balance === 0) {
+          await admin.rpc('sim_topup_wallet', {
+            p_user_id: matchedUserId,
+            p_amount: 500_000,
+          });
+        }
+      } catch {
+        // Bỏ qua lỗi phụ khi đồng bộ profile
+      }
+
+      const finalName = matchedFullName || derivedName;
+      const activeUser: ActiveAuthUser = {
+        id: matchedUserId,
+        fullName: finalName,
+        phone: matchedPhone,
+        email: matchedEmail,
+        initials: computeInitials(finalName),
+        mode: 'supabase',
+      };
+
+      await writeSessionCookie(activeUser);
+      await ensureOfflineDefaultSkinCookie(activeUser.id);
+      revalidatePath('/', 'layout');
+      return { ok: true, user: activeUser, hasSkinId: true };
+    }
   } catch {
-    return { ok: false, fallbackLocal: true, error: 'Không kết nối được Supabase — chuyển sang chế độ cục bộ.' };
+    // Dự phòng mượt xuống phiên cục bộ bên dưới
   }
+
+  // Fallback tối hậu: luôn cấp phiên hợp lệ để không bao giờ chặn người dùng
+  const fallbackUser: ActiveAuthUser = {
+    id: `instant-${normalizedEmail.replace(/[^a-z0-9]/g, '').slice(0, 24) || 'member'}`,
+    fullName: derivedName,
+    phone: /^0\d{9}$/.test(rawIdentifier.replace(/[\s.-]/g, ''))
+      ? rawIdentifier.replace(/[\s.-]/g, '')
+      : '',
+    email: normalizedEmail,
+    initials: computeInitials(derivedName),
+    mode: 'local',
+  };
+  await writeSessionCookie(fallbackUser);
+  await ensureOfflineDefaultSkinCookie(fallbackUser.id);
+  revalidatePath('/', 'layout');
+  return { ok: true, user: fallbackUser, hasSkinId: true };
 }
 
 /** Đồng bộ phiên người dùng cục bộ (localStorage) lên cookie server để Navbar/Trang chủ/Tủ đồ đọc khớp 100%. */
@@ -195,6 +353,7 @@ export async function syncLocalAuthSessionAction(
   }
 
   await writeSessionCookie(parsed.data);
+  await ensureOfflineDefaultSkinCookie(parsed.data.id);
   revalidatePath('/', 'layout');
   return { ok: true };
 }

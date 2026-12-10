@@ -43,6 +43,7 @@ import { CompatibilityRing } from './CompatibilityRing';
 import { useCompare } from './CompareContext';
 import { ProductThumbnail } from './ProductThumbnail';
 import { VerifiedBadge } from './VerifiedBadge';
+import { VolumeProgress } from './VolumeProgress';
 
 interface ProductDetailViewProps {
   readonly product: MarketplaceProduct;
@@ -390,23 +391,43 @@ export function ProductDetailView({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-xs">
-            <div>
-              <p className="text-slate-400">Tình trạng & Dung tích</p>
-              <p className="mt-0.5 font-bold text-slate-900 tabular-nums">
-                {VOLUME_TIER_LABELS[product.volume_tier]} · {product.remaining_capacity_ml}/
-                {product.total_capacity_ml} ml
+          {/* 4 ô thông số độc lập: Tình trạng · Dung tích còn lại · Hạn sử dụng · Khu vực nhận hàng */}
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-xs">
+              <p className="text-[11px] font-medium text-slate-400">Tình trạng</p>
+              <p className="mt-1 font-bold text-slate-900">
+                {product.volume_tier === 'unopened_100'
+                  ? 'Chưa mở nắp'
+                  : VOLUME_TIER_LABELS[product.volume_tier]}
               </p>
             </div>
-            <div>
-              <p className="text-slate-400">Hạn sử dụng & Khu vực</p>
-              <p className="mt-0.5 font-bold text-slate-900 tabular-nums">
-                {product.expiry_date.split('-').reverse().join('/')} · {product.meetup_area}
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-xs">
+              <p className="text-[11px] font-medium text-slate-400">Dung tích còn lại</p>
+              <p className="mt-1 font-bold tabular-nums text-slate-900">
+                {product.remaining_capacity_ml} / {product.total_capacity_ml} ml
               </p>
+            </div>
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-xs">
+              <p className="text-[11px] font-medium text-slate-400">Hạn sử dụng</p>
+              <p className="mt-1 font-bold tabular-nums text-slate-900">
+                {product.expiry_date.split('-').reverse().join('/')}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-xs">
+              <p className="text-[11px] font-medium text-slate-400">Khu vực nhận hàng</p>
+              <p className="mt-1 font-bold text-slate-900">{product.meetup_area}</p>
             </div>
           </div>
 
-          <PaoProgress status={pao} />
+          {/* 2 thanh tiến trình riêng biệt xếp dọc: Dung tích còn lại + Hạn sử dụng sau mở nắp */}
+          <div className="space-y-3">
+            <VolumeProgress
+              remainingVolume={product.remaining_capacity_ml}
+              totalVolume={product.total_capacity_ml}
+              framed
+            />
+            <PaoProgress status={pao} framed />
+          </div>
         </section>
 
         {/* Thẻ phân tích điểm tương thích */}

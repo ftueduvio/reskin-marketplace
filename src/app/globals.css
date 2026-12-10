@@ -175,6 +175,88 @@
   .reskin-wallet-scroll::-webkit-scrollbar-thumb:hover {
     background-color: rgba(27, 67, 50, 0.6);
   }
+
+  /* Hoạt ảnh mở đầu ReSkin 5.0 giây chuẩn 60Hz GPU-composited (chỉ dùng transform & opacity) */
+  .reskin-intro-overlay {
+    will-change: opacity;
+    animation: reskin-intro-overlay-kf 5000ms linear forwards;
+  }
+  .reskin-intro-cluster {
+    will-change: transform, opacity;
+    backface-visibility: hidden;
+    animation: reskin-intro-cluster-kf 5000ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .reskin-intro-bubble {
+    will-change: transform, opacity;
+    backface-visibility: hidden;
+    animation: reskin-intro-bubble-kf 5000ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+}
+
+@keyframes reskin-intro-overlay-kf {
+  0%,
+  94% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes reskin-intro-cluster-kf {
+  0% {
+    opacity: 0;
+    transform: translate3d(-72vw, 34px, 0) rotate(-14deg) scale(0.84);
+  }
+  8% {
+    opacity: 1;
+  }
+  32% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  46% {
+    opacity: 1;
+    transform: translate3d(0, -10px, 0) rotate(2.2deg) scale(1.02);
+  }
+  61% {
+    opacity: 1;
+    transform: translate3d(0, 4px, 0) rotate(-1.8deg) scale(1);
+  }
+  76% {
+    opacity: 1;
+    transform: translate3d(0, -4px, 0) rotate(1deg) scale(1);
+  }
+  94% {
+    opacity: 0;
+    transform: translate3d(76vw, -28px, 0) rotate(14deg) scale(0.88);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(84vw, -34px, 0) rotate(16deg) scale(0.84);
+  }
+}
+
+@keyframes reskin-intro-bubble-kf {
+  0%,
+  30% {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0) scale(0.72);
+  }
+  37% {
+    opacity: 1;
+    transform: translate3d(0, -5px, 0) scale(1.04);
+  }
+  42%,
+  74% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  82%,
+  100% {
+    opacity: 0;
+    transform: translate3d(20px, -12px, 0) scale(0.92);
+  }
 }
 
 /* =====================================================================================
