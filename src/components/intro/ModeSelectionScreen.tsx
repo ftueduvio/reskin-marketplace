@@ -97,14 +97,14 @@ export function ModeSelectionScreen({
                 MUA MỸ PHẨM
               </h2>
               <p className="text-sm leading-relaxed text-emerald-50/90 sm:text-[15px]">
-                Khám phá mỹ phẩm chính hãng hợp cơ địa da, kiểm chứng dung tích thực tế và bảo chứng an toàn.
+                Khám phá mỹ phẩm chính hãng, an toàn và tiết kiệm
               </p>
             </div>
 
             {/* Hàng dưới cùng */}
             <div className="relative mt-6 flex items-center justify-between gap-3 pt-2">
               <span className="text-base font-extrabold text-emerald-100 sm:text-lg">
-                Hợp da tới 99%
+                Tiến hành mua ngay
               </span>
               <button
                 type="button"
@@ -160,7 +160,7 @@ export function ModeSelectionScreen({
                 BÁN MỸ PHẨM
               </h2>
               <p className="text-sm leading-relaxed text-emerald-50/85 sm:text-[15px]">
-                Đăng bán mỹ phẩm chưa dùng hết nhanh gọn, xác thực 3 mức an toàn và nhận tiền minh bạch.
+                Đăng bán mỹ phẩm nhanh gọn
               </p>
             </div>
 
