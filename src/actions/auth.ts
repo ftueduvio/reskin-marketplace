@@ -7,12 +7,10 @@ import { createAdminClient, createClient } from '@/lib/supabase/server';
 import {
   AUTH_SESSION_COOKIE,
   AUTH_SESSION_MAX_AGE,
-  PRIMARY_SESSION_COOKIE,
   isSupabaseConfigured,
 } from '@/lib/demo-session';
 import { computeInitials, type ActiveAuthUser } from '@/lib/auth-storage';
 import { translateSupabaseAuthError } from '@/lib/auth-errors';
-import { isPeerAccountEmail } from '@/lib/peer-account';
 
 const signUpSchema = z.object({
   fullName: z.string().trim().min(2, 'Họ và tên phải có tối thiểu 2 ký tự.').max(100),
@@ -44,17 +42,12 @@ export type ServerAuthResult =
 
 async function writeSessionCookie(user: ActiveAuthUser): Promise<void> {
   const store = await cookies();
-  const encoded = encodeURIComponent(JSON.stringify(user));
-  const opts = {
+  store.set(AUTH_SESSION_COOKIE, encodeURIComponent(JSON.stringify(user)), {
     httpOnly: true,
-    sameSite: 'lax' as const,
+    sameSite: 'lax',
     path: '/',
     maxAge: AUTH_SESSION_MAX_AGE,
-  };
-  store.set(AUTH_SESSION_COOKIE, encoded, opts);
-  if (!isPeerAccountEmail(user.email)) {
-    store.set(PRIMARY_SESSION_COOKIE, encoded, opts);
-  }
+  });
 }
 
 function mapSupabaseAuthError(message: string): string {
@@ -219,7 +212,6 @@ export async function signOutAccountAction(): Promise<{ ok: true }> {
 
   const store = await cookies();
   store.delete(AUTH_SESSION_COOKIE);
-  store.delete(PRIMARY_SESSION_COOKIE);
   revalidatePath('/', 'layout');
   return { ok: true };
 }

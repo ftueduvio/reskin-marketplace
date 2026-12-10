@@ -5,11 +5,11 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   AlertTriangle,
-  ArrowLeftRight,
+  ArrowLeft,
   ArrowRight,
-  BadgeCheck,
   CheckCircle2,
   LoaderCircle,
+  LogOut,
   MapPin,
   Plus,
   QrCode,
@@ -22,23 +22,19 @@ import type { DeliveryMethod, VoucherRow } from '@/types/database';
 import type { MarketplaceProduct } from '@/lib/data/marketplace';
 import { calculateEscrowQuote } from '@/lib/domain/escrow';
 import { calculatePaoStatus } from '@/lib/domain/pao';
+import { signOutAccountAction } from '@/actions/auth';
 import { createEscrowOrderAction, topupDemoWalletAction } from '@/actions/escrow';
+import { clearActiveLocalUser } from '@/lib/auth-storage';
 import { VOLUME_TIER_LABELS } from '@/lib/marketplace-constants';
-import {
-  PEER_ACCOUNT_NAME,
-  getPrimaryAccountSnapshot,
-  isPeerAccountEmail,
-  switchPeerAccountClient,
-} from '@/lib/peer-account';
-import { cn, formatVnd } from '@/lib/utils';
+import { clearQuizFlowState } from '@/lib/skin-quiz-storage';
+import { cn, formatProductTitle, formatVnd } from '@/lib/utils';
 import { PaoProgress } from '@/components/skin-tech/PaoProgress';
 import { ProductThumbnail } from '@/components/marketplace/ProductThumbnail';
+import { VerifiedBadge } from '@/components/marketplace/VerifiedBadge';
 
 interface EscrowCheckoutViewProps {
   readonly product: MarketplaceProduct;
   readonly buyerId: string;
-  readonly buyerName: string;
-  readonly buyerEmail: string | null;
   readonly initialWalletBalance: number;
   readonly initialEscrowHeld: number;
   readonly voucherBannedUntil: string | null;
@@ -55,8 +51,6 @@ const FTU_MEETUP_SPOTS = [
 export function EscrowCheckoutView({
   product,
   buyerId,
-  buyerName,
-  buyerEmail,
   initialWalletBalance,
   initialEscrowHeld,
   voucherBannedUntil,
@@ -72,38 +66,24 @@ export function EscrowCheckoutView({
   );
   const [voucherInput, setVoucherInput] = useState<string>('FREESHIP12');
   const [walletBalance, setWalletBalance] = useState<number>(initialWalletBalance);
-  const [primaryName, setPrimaryName] = useState<string>('Tài khoản chính');
   const [error, setError] = useState<string | null>(null);
   const [topupNotice, setTopupNotice] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [topupPending, startTopupTransition] = useTransition();
-  const [switchPending, startSwitchTransition] = useTransition();
+  const [logoutPending, startLogoutTransition] = useTransition();
 
   useEffect(() => {
     setWalletBalance(initialWalletBalance);
     setError(null);
     setTopupNotice(null);
-    const snap = getPrimaryAccountSnapshot();
-    if (snap?.fullName) {
-      setPrimaryName(snap.fullName);
-    }
   }, [initialWalletBalance, buyerId]);
 
-  const isCurrentlyPeer = isPeerAccountEmail(buyerEmail);
-
-  const handleQuickPeerSwitch = () => {
-    setError(null);
-    startSwitchTransition(async () => {
-      const target = isCurrentlyPeer ? 'primary' : 'peer';
-      const res = await switchPeerAccountClient(target, {
-        id: buyerId,
-        fullName: buyerName,
-        email: buyerEmail,
-      });
-      if (!res.ok) {
-        setError(res.error);
-        return;
-      }
+  const handleLogoutToSwitchAccount = () => {
+    startLogoutTransition(async () => {
+      await signOutAccountAction();
+      clearActiveLocalUser();
+      clearQuizFlowState();
+      router.replace('/auth');
       router.refresh();
     });
   };
@@ -154,7 +134,7 @@ export function EscrowCheckoutView({
         return;
       }
       setWalletBalance(res.data.wallet_balance);
-      setTopupNotice(res.message ?? 'Đã nạp +500.000đ vào ví Demo.');
+      setTopupNotice(res.message ?? 'Đã nạp thêm 500.000đ vào Ví bảo chứng.');
       router.refresh();
     });
   };
@@ -190,7 +170,7 @@ export function EscrowCheckoutView({
           <div className="flex flex-col gap-4 sm:flex-row">
             <ProductThumbnail
               src={product.cover_photo_url}
-              alt={product.title}
+              alt={formatProductTitle(product.title)}
               brand={product.brand}
               categorySlug={product.category_slug}
               productCategory={product.product_category}
@@ -201,14 +181,11 @@ export function EscrowCheckoutView({
                 <span className="text-xs font-bold uppercase tracking-wider text-jade-700">
                   {product.brand}
                 </span>
-                {product.is_verified && (
-                  <span className="rs-chip border-jade-200 bg-jade-50 !py-0.5 text-[11px] text-jade-800">
-                    <BadgeCheck className="size-3.5" aria-hidden="true" />
-                    Tích Xanh 3 Điểm
-                  </span>
-                )}
+                {product.is_verified && <VerifiedBadge variant="chip" className="!py-0.5 text-[11px]" />}
               </div>
-              <h2 className="text-base font-extrabold text-slate-900">{product.title}</h2>
+              <h2 className="text-base font-extrabold text-slate-900">
+                {formatProductTitle(product.title)}
+              </h2>
               <p className="text-xs text-slate-500 tabular-nums">
                 {VOLUME_TIER_LABELS[product.volume_tier]} · Còn {product.remaining_capacity_ml}/
                 {product.total_capacity_ml} ml · Người bán:{' '}
@@ -257,10 +234,10 @@ export function EscrowCheckoutView({
               </div>
               <div>
                 <p className="text-sm font-extrabold text-slate-900">
-                  Gặp trực tiếp QR Handshake tại ĐH FTU
+                  Bàn giao trực tiếp qua mã QR tại ĐH FTU
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                  Khóa trước tiền ví chống bùng hẹn, kiểm tra hàng tận tay rồi quét QR giải ngân tức thì.
+                  Khóa trước tiền trong ví, kiểm tra hàng tận tay rồi quét mã QR để giải ngân tức thì.
                 </p>
               </div>
             </button>
@@ -330,7 +307,7 @@ export function EscrowCheckoutView({
                   value={meetupNoteTime}
                   onChange={(e) => setMeetupNoteTime(e.target.value)}
                   className="rs-input mt-1.5"
-                  placeholder="Vd: Hôm nay · 16:00"
+                  placeholder="Hôm nay · 16:00"
                 />
               </label>
             </div>
@@ -357,7 +334,7 @@ export function EscrowCheckoutView({
             <input
               value={voucherInput}
               onChange={(e) => setVoucherInput(e.target.value.toUpperCase())}
-              placeholder="Nhập mã (vd: FREESHIP12)"
+              placeholder="Nhập mã ưu đãi"
               className="rs-input font-mono uppercase"
             />
             {voucherInput && (
@@ -390,7 +367,7 @@ export function EscrowCheckoutView({
                   <p className="text-[10px] text-slate-500">
                     Đơn từ {formatVnd(v.min_order_amount)}
                     {v.allowed_delivery_method === 'qr_handshake'
-                      ? ' · QR Handshake'
+                      ? ' · Bàn giao mã QR'
                       : v.allowed_delivery_method === 'delivery'
                         ? ' · Giao hàng'
                         : ' · Mọi hình thức'}
@@ -421,8 +398,8 @@ export function EscrowCheckoutView({
             <ShieldCheck className="size-4" aria-hidden="true" />
           </span>
           <div>
-            <p className="text-sm font-extrabold text-slate-900">Bảng kê Ví bảo chứng Escrow</p>
-            <p className="text-[11px] text-slate-500">100% đồng bộ công thức PostgreSQL RPC</p>
+            <p className="text-sm font-extrabold text-slate-900">Bảng kê Ví bảo chứng</p>
+            <p className="text-[11px] text-slate-500">Minh bạch toàn bộ chi phí trước khi xác nhận</p>
           </div>
         </div>
 
@@ -433,7 +410,7 @@ export function EscrowCheckoutView({
           </div>
           <div className="flex items-center justify-between text-slate-600">
             <dt>
-              Phí vận chuyển ({deliveryMethod === 'qr_handshake' ? 'QR Handshake' : 'Liên kết'})
+              Phí vận chuyển · {deliveryMethod === 'qr_handshake' ? 'Bàn giao qua mã QR' : 'Giao hàng liên kết'}
             </dt>
             <dd className="font-bold tabular-nums text-slate-900">
               {quote.shippingFee === 0 ? (
@@ -445,17 +422,17 @@ export function EscrowCheckoutView({
           </div>
           {quote.discountAmount > 0 && (
             <div className="flex items-center justify-between text-emerald-700">
-              <dt>Giảm giá Voucher ({quote.voucherCode})</dt>
+              <dt>Giảm giá ưu đãi · {quote.voucherCode}</dt>
               <dd className="font-bold tabular-nums">-{formatVnd(quote.discountAmount)}</dd>
             </div>
           )}
           <div className="flex items-center justify-between text-xs text-slate-400">
-            <dt>Phí bảo chứng nền tảng (người bán chịu khi giải ngân)</dt>
+            <dt>Phí bảo chứng nền tảng</dt>
             <dd className="font-semibold tabular-nums">{formatVnd(quote.platformFee)}</dd>
           </div>
 
           <div className="flex items-baseline justify-between border-t border-slate-200 pt-3">
-            <dt className="text-sm font-extrabold text-slate-900">Tổng khóa vào Ví Escrow</dt>
+            <dt className="text-sm font-extrabold text-slate-900">Tổng khóa vào Ví bảo chứng</dt>
             <dd className="text-2xl font-extrabold tabular-nums text-forest-900">
               {formatVnd(quote.escrowTotal)}
             </dd>
@@ -487,7 +464,7 @@ export function EscrowCheckoutView({
           </div>
           {initialEscrowHeld > 0 && (
             <p className="mt-1 text-[11px] tabular-nums text-slate-500">
-              Đang tạm giữ Escrow các đơn khác: {formatVnd(initialEscrowHeld)}
+              Đang tạm giữ bảo chứng các đơn khác: {formatVnd(initialEscrowHeld)}
             </p>
           )}
           {insufficientFunds && (
@@ -506,7 +483,7 @@ export function EscrowCheckoutView({
                 ) : (
                   <Plus className="size-3.5" aria-hidden="true" />
                 )}
-                Nạp nhanh +500.000đ vào ví Demo
+                Nạp thêm 500.000đ vào Ví bảo chứng
               </button>
             </div>
           )}
@@ -517,30 +494,37 @@ export function EscrowCheckoutView({
 
         {isOwnProduct && (
           <div
-            role="status"
-            className="space-y-3 rounded-2xl border border-jade-200 bg-jade-50/70 p-3.5"
+            role="alert"
+            className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/80 p-3.5"
           >
-            <div className="flex items-start gap-2 text-xs font-semibold text-forest-900">
-              <ArrowLeftRight className="mt-0.5 size-4 shrink-0 text-jade-700" aria-hidden="true" />
+            <div className="flex items-start gap-2 text-xs font-semibold text-amber-900">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-700" aria-hidden="true" />
               <span>
-                Bạn đang xem sản phẩm do chính mình đăng bán. Chuyển sang tài khoản đối ứng để đặt mua thử:
+                Đây là sản phẩm do chính bạn đăng bán. Bạn không thể tự đặt mua sản phẩm của mình.
               </span>
             </div>
-            <button
-              type="button"
-              disabled={switchPending}
-              onClick={handleQuickPeerSwitch}
-              className="rs-btn-primary rs-btn-sm h-10 w-full text-xs font-bold"
-            >
-              {switchPending ? (
-                <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
-              ) : (
-                <ArrowLeftRight className="size-3.5" aria-hidden="true" />
-              )}
-              {isCurrentlyPeer
-                ? `Quay lại ${primaryName} & Mua ngay`
-                : `Chuyển sang ${PEER_ACCOUNT_NAME} & Mua ngay`}
-            </button>
+            <div className="flex flex-col gap-2">
+              <Link
+                href={`/products/${product.id}`}
+                className="rs-btn-outline rs-btn-sm h-9 w-full justify-center bg-white text-xs font-bold"
+              >
+                <ArrowLeft className="size-3.5" aria-hidden="true" />
+                Quay lại trang sản phẩm
+              </Link>
+              <button
+                type="button"
+                disabled={logoutPending}
+                onClick={handleLogoutToSwitchAccount}
+                className="flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 text-xs font-bold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
+              >
+                {logoutPending ? (
+                  <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <LogOut className="size-3.5" aria-hidden="true" />
+                )}
+                Đăng xuất để đổi tài khoản khác
+              </button>
+            </div>
           </div>
         )}
 
@@ -567,12 +551,12 @@ export function EscrowCheckoutView({
           ) : (
             <ShieldCheck className="size-4" aria-hidden="true" />
           )}
-          Xác nhận & Khóa tiền Escrow
+          Xác nhận & Khóa tiền bảo chứng
           <ArrowRight className="size-4" aria-hidden="true" />
         </button>
 
         <p className="text-center text-[11px] leading-relaxed text-slate-500">
-          Tiền được đóng băng an toàn trong ví ReSkin — người bán chưa thể rút cho đến khi bạn xác nhận nhận hàng hoặc quét mã QR Handshake.
+          Tiền được giữ an toàn trong Ví bảo chứng ReSkin — người bán chỉ nhận được sau khi bạn xác nhận nhận hàng hoặc bàn giao trực tiếp qua mã QR.
         </p>
 
         <Link href={`/products/${product.id}`} className="rs-btn-ghost rs-btn-sm w-full">

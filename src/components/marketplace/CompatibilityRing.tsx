@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { CompatibilityTier } from '@/lib/domain/compatibility';
 import { cn } from '@/lib/utils';
 
@@ -48,7 +49,7 @@ const TIER_META: Record<
 /**
  * Vòng tròn điểm tương thích làn da kiểu Trynest (91/100 Rất hợp · 82/100 Cân nhắc · 55/100 Tránh dùng).
  */
-export function CompatibilityRing({ score, tier, compact = false, className }: CompatibilityRingProps) {
+export const CompatibilityRing = memo(function CompatibilityRing({ score, tier, compact = false, className }: CompatibilityRingProps) {
   const meta = TIER_META[tier];
   const clamped = Math.max(0, Math.min(100, Math.round(score)));
   const radius = compact ? 15 : 22;
@@ -99,7 +100,7 @@ export function CompatibilityRing({ score, tier, compact = false, className }: C
         className
       )}
     >
-      <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">Skin Match</p>
+      <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">Độ hợp da</p>
       <div className="relative flex size-14 items-center justify-center">
         <svg width="56" height="56" viewBox="0 0 56 56" className="-rotate-90" aria-hidden="true">
           <circle cx="28" cy="28" r={radius} fill="none" stroke={meta.track} strokeWidth="4.5" />
@@ -120,4 +121,4 @@ export function CompatibilityRing({ score, tier, compact = false, className }: C
       <p className={cn('mt-1 text-xs font-bold', meta.text)}>{meta.shortLabel}</p>
     </div>
   );
-}
+});

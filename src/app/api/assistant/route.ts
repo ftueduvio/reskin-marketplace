@@ -49,7 +49,7 @@ interface AssistantResponsePayload {
 const FALLBACK_KNOWLEDGE = [
   'Kiến thức nền tảng ReSkin: Không dùng AHA/BHA hoặc Benzoyl Peroxide chung buổi với Retinoids; chỉ dùng Retinoids buổi tối (PM); Vitamin C + Niacinamide nên chờ 15–20 phút hoặc tách sáng/tối.',
   'PAO: Chặn đăng hàng hết hạn HSD/PAO; son kem/cushion chỉ duyệt nguyên seal hoặc mới swatch 1–2 lần (90–95%).',
-  'Chính sách giao dịch: Tích Xanh 3 Điểm (ảnh kiểm chứng dung tích + hóa đơn chính hãng + Batch Code); QR Handshake tại ĐH Ngoại thương (FTU) phí vận chuyển 0đ; Giao hàng nội thành 16.000đ có 24h thẩm định; Bom hàng phạt 32.000đ.',
+  'Chính sách giao dịch: 3 mức an toàn (ảnh kiểm chứng dung tích + hóa đơn chính hãng + Mã lô sản xuất); Bàn giao trực tiếp qua mã QR tại ĐH Ngoại thương (FTU) phí vận chuyển 0đ; Giao hàng nội thành 16.000đ có 24h thẩm định; Bom hàng phạt 32.000đ.',
 ].join('\n');
 
 async function fetchActiveVouchers(): Promise<VoucherRow[]> {
@@ -170,7 +170,7 @@ function buildDeterministicReply(params: {
         '3. **Cảnh báo xung đột hoạt chất:** Phát hiện rủi ro khi dùng chung Retinol, BHA, AHA, Vitamin C, Benzoyl Peroxide.',
         '4. **Kiểm tra hạn mở nắp (PAO) & soi đèn flash:** Giải thích hạn dùng thực tế và quy chuẩn vệ sinh.',
         '5. **Tra mã giảm giá & giao nhận 0đ:** Điều kiện mã `FREESHIP12`, `SHIPZERO16`, `RESKIN10` và điểm hẹn QR Handshake.',
-        '6. **Hướng dẫn đăng bán Tích Xanh 3 Điểm:** Quét vỏ hộp/mã vạch, chụp hóa đơn, mã lô và ảnh soi đèn flash.',
+        '6. **Hướng dẫn đăng bán đạt 3 mức an toàn:** Quét vỏ hộp/mã vạch, chụp hóa đơn, mã lô sản xuất và ảnh soi đèn flash.',
         '7. **Bảo vệ giao dịch Escrow 24h:** Giữ tiền 24 giờ thẩm định, báo bom hàng đền bù 32.000đ và khiếu nại Trọng tài.',
       ].join('\n'),
       source: 'domain',
@@ -188,9 +188,9 @@ function buildDeterministicReply(params: {
       reply: [
         'Lộ trình 4 bước dùng **ReSkin** gọn nhẹ cho bạn mới:',
         '1. **Bước 1 — Tạo Hồ sơ Da (45 giây):** Hoàn thành 4 câu hỏi về loại da, sắc độ da, lịch sử kích ứng và hoạt chất đang dùng để hệ thống chấm điểm tương thích (0–100) cho toàn bộ 50 sản phẩm.',
-        '2. **Bước 2 — Lọc & So sánh:** Dùng **Bộ lọc thông minh** bên trái (khu vực ĐH FTU / Cầu Giấy / Đống Đa, nhóm sản phẩm, dung tích, Tích Xanh). Bấm **`+ So sánh`** tối đa 3 món hoặc **Trả giá** ngay trên trang sản phẩm.',
+        '2. **Bước 2 — Lọc & So sánh:** Dùng **Bộ lọc thông minh** bên trái (khu vực ĐH FTU / Cầu Giấy / Đống Đa, nhóm sản phẩm, dung tích, 3 mức an toàn). Bấm **`+ So sánh`** tối đa 3 món hoặc **Trả giá** ngay trên trang sản phẩm.',
         '3. **Bước 3 — Đặt mua qua Ví bảo chứng:** Tiền được khóa tạm giữ trên ReSkin. Gặp mặt đồng kiểm & quét mã QR (**0đ vận chuyển**) hoặc giao nội thành, có thêm **24 giờ thẩm định** trước khi giải ngân.',
-        '4. **Bước 4 — Đăng bán & Tủ đồ da:** Bấm **`+ Đăng bán`** để quét vỏ hộp đạt **Tích Xanh 3 Điểm**, hoặc vào **Tủ đồ da → Kiểm toán** để quét mã vạch (Open Beauty Facts) tìm chất gây kích ứng.',
+        '4. **Bước 4 — Đăng bán & Tủ đồ sản phẩm của bạn:** Bấm **`+ Đăng bán`** để quét vỏ hộp đạt **3 mức an toàn**, hoặc vào **Tủ đồ sản phẩm của bạn → Rà soát sản phẩm đang dùng** để quét mã vạch (Open Beauty Facts) tìm chất gây kích ứng.',
       ].join('\n'),
       source: 'domain',
       suggestedProducts: [],
@@ -239,7 +239,7 @@ function buildDeterministicReply(params: {
       reply: [
         'Bạn hoàn toàn yên tâm — bạn **không phải chuyển tiền trực tiếp cho người bán** trước khi nhận hàng! ReSkin bảo vệ qua 3 lớp:',
         '1. **Ví bảo chứng 2 chiều:** Tiền được khóa tạm giữ trên sàn; chỉ giải ngân sau khi bạn nhận hàng và hết **24 giờ thẩm định**.',
-        '2. **Tích Xanh 3 Điểm:** Đối chiếu hóa đơn chính hãng, mã lô Batch Code và ảnh soi đèn flash thực tế.',
+        '2. **3 mức an toàn:** Đối chiếu hóa đơn chính hãng, mã lô sản xuất và ảnh soi đèn flash thực tế.',
         '3. **Trọng tài 3 bên:** Phát hiện hàng giả, sai dung tích hoặc biến chất trong 24h → bấm **Khiếu nại** để đóng băng tiền và hoàn **100%**.',
       ].join('\n'),
       source: 'domain',
@@ -358,7 +358,7 @@ function buildDeterministicReply(params: {
   ) {
     if (params.blacklist.length === 0) {
       return {
-        reply: `Hiện danh sách dị ứng (Personal Blacklist) của **${params.userName}** chưa có chất nào. Bạn hãy vào **Tủ đồ da → Kiểm toán sản phẩm** (/cabinet/audit) để quét mã vạch/vỏ hộp và hệ thống tự lọc 1–3 chất nghi ngờ cao nhất nhé!`,
+        reply: `Hiện danh sách thành phần cần tránh của **${params.userName}** chưa có chất nào. Bạn hãy vào **Tủ đồ sản phẩm của bạn → Rà soát sản phẩm đang dùng** (/cabinet/audit) để quét mã vạch/vỏ hộp và hệ thống tự lọc 1–3 chất nghi ngờ cao nhất nhé!`,
         source: 'domain',
         suggestedProducts: [],
       };
@@ -547,7 +547,7 @@ export async function POST(request: Request) {
       .slice(0, 12)
       .map(
         ({ product, compatibility }) =>
-          `- [${product.category_slug}] ${product.brand} ${product.title} | Giá ${formatVnd(product.price)} | ${product.volume_tier} | ${product.meetup_area} | Tích Xanh: ${product.is_verified ? 'Có' : 'Chưa'} | Skin Match: ${compatibility.score}/100 (${compatibility.whyThisFitsYou})`
+          `- [${product.category_slug}] ${product.brand} ${product.title} | Giá ${formatVnd(product.price)} | ${product.volume_tier} | ${product.meetup_area} | 3 mức an toàn: ${product.is_verified ? 'Có' : 'Chưa'} | Độ hợp da: ${compatibility.score}/100 (${compatibility.whyThisFitsYou})`
       )
       .join('\n');
 
@@ -556,7 +556,7 @@ export async function POST(request: Request) {
         ? `\nSản phẩm lọc khớp trực tiếp yêu cầu hiện tại (từ kho ${scoredProducts.length} món):\n${fallback.suggestedProducts
             .map(
               (p) =>
-                `- ${p.brand} ${p.title} | Giá ${formatVnd(p.price)} | Skin Match ${p.score}/100 | ${p.volumeTier} | Tích Xanh: ${p.isVerified ? 'Có' : 'Chưa'}`
+                `- ${p.brand} ${p.title} | Giá ${formatVnd(p.price)} | Độ hợp da ${p.score}/100 | ${p.volumeTier} | 3 mức an toàn: ${p.isVerified ? 'Có' : 'Chưa'}`
             )
             .join('\n')}`
         : '';

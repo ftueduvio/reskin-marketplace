@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { BadgeCheck, Check, Plus, Search } from 'lucide-react';
 import { CATEGORY_LABELS, VOLUME_TIER_SHORT } from '@/lib/marketplace-constants';
-import { cn, formatVnd } from '@/lib/utils';
+import { cn, formatProductTitle, formatVnd } from '@/lib/utils';
 import { Modal } from '@/components/ui/Modal';
 import { MAX_COMPARE_ITEMS, useCompare } from './CompareContext';
 import { ProductThumbnail } from './ProductThumbnail';
@@ -49,7 +49,7 @@ export function AddCompareModal() {
       >
         <ProductThumbnail
           src={item.cover_photo_url}
-          alt={item.title}
+          alt={formatProductTitle(item.title)}
           brand={item.brand}
           categorySlug={item.category_slug}
           productCategory={item.product_category}
@@ -57,7 +57,7 @@ export function AddCompareModal() {
         />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <p className="truncate text-sm font-bold text-slate-900">{item.title}</p>
+            <p className="truncate text-sm font-bold text-slate-900">{formatProductTitle(item.title)}</p>
             {item.is_verified && <BadgeCheck className="size-4 shrink-0 text-jade-700" aria-hidden="true" />}
           </div>
           <p className="mt-0.5 text-xs text-slate-500">
@@ -100,7 +100,7 @@ export function AddCompareModal() {
       open={isAddModalOpen}
       onClose={closeAddModal}
       title="Thêm sản phẩm để so sánh"
-      description={`Chọn tối đa ${MAX_COMPARE_ITEMS} sản phẩm để đối chiếu tương thích da, dung tích PAO và chứng từ (${compareItems.length}/${MAX_COMPARE_ITEMS}).`}
+      description={`Chọn tối đa ${MAX_COMPARE_ITEMS} sản phẩm để đối chiếu độ hợp da, dung tích, hạn mở nắp và chứng từ (${compareItems.length}/${MAX_COMPARE_ITEMS}).`}
       footer={
         <button type="button" onClick={closeAddModal} className="rs-btn-primary">
           Xong ({compareItems.length}/{MAX_COMPARE_ITEMS})

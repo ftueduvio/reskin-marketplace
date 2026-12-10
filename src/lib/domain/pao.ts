@@ -101,18 +101,18 @@ function diffDaysUtc(later: Date, earlier: Date): number {
 
 function formatRemainingLabel(remainingDays: number, tier: PaoTier, isOpened: boolean): string {
   if (tier === 'expired' || remainingDays <= 0) {
-    return 'Đã quá hạn — Không được đăng';
+    return 'Đã quá hạn — Không được đăng bán';
   }
   if (!isOpened) {
     const months = Math.max(1, Math.round(remainingDays / 30));
-    return `Nguyên seal — HSD còn ${months} tháng`;
+    return `Chưa mở nắp — còn ${months} tháng`;
   }
   if (remainingDays <= 30) {
     return `Còn ${remainingDays} ngày — Sắp hết hạn!`;
   }
   const months = Math.max(1, Math.round(remainingDays / 30));
   if (tier === 'red') {
-    return `Còn ${months} tháng — Mua nhanh!`;
+    return `Còn ${months} tháng — Sắp hết hạn`;
   }
   return `Còn ${months} tháng`;
 }
@@ -145,7 +145,7 @@ export function calculatePaoStatus(
         elapsedPercent: 0,
         remainingDays: safePaoMonths * 30,
         safeUntilDate: null,
-        remainingLabel: 'Nguyên seal — chưa mở nắp',
+        remainingLabel: 'Chưa mở nắp',
       };
     }
 
@@ -217,12 +217,12 @@ export function validateListingHygiene(
     referenceDate
   );
 
-  // 1. Chặn hàng đã hết HSD hoặc quá hạn PAO
+  // 1. Chặn hàng đã hết hạn sử dụng hoặc quá hạn mở nắp
   if (paoStatus.isExpired) {
     errors.push(
       input.is_opened
-        ? `Sản phẩm đã quá hạn an toàn sau mở nắp (PAO ${input.pao_months}M) hoặc quá hạn sử dụng — không được phép đăng bán.`
-        : 'Sản phẩm đã quá hạn sử dụng (HSD) — không được phép đăng bán.'
+        ? `Sản phẩm đã quá hạn an toàn sau mở nắp ${input.pao_months} tháng hoặc quá hạn sử dụng — không được phép đăng bán.`
+        : 'Sản phẩm đã quá hạn sử dụng — không được phép đăng bán.'
     );
   }
 
@@ -231,20 +231,20 @@ export function validateListingHygiene(
     errors.push('Vui lòng chọn ngày mở nắp lần đầu đối với sản phẩm đã mở.');
   }
   if (input.is_opened && input.volume_tier === 'unopened_100') {
-    errors.push('Sản phẩm đã mở nắp không thể chọn tình trạng "Nguyên seal 100%".');
+    errors.push('Sản phẩm đã mở nắp không thể chọn tình trạng "Chưa mở 100%".');
   }
   if (!input.is_opened && input.volume_tier !== 'unopened_100') {
-    errors.push('Sản phẩm chưa mở nắp phải có tình trạng "Nguyên seal 100%".');
+    errors.push('Sản phẩm chưa mở nắp phải có tình trạng "Chưa mở 100%".');
   }
 
-  // 3. Quy chuẩn vệ sinh nhóm son kem / cushion (chỉ duyệt nguyên seal hoặc mới swatch 1–2 lần)
+  // 3. Quy chuẩn vệ sinh nhóm son kem / phấn nước
   if (
     input.product_category === 'liquid_lip_cushion' &&
     input.volume_tier !== 'unopened_100' &&
     input.volume_tier !== '90-95%'
   ) {
     errors.push(
-      'Nhóm son kem / cushion có nguy cơ vệ sinh cao — chỉ duyệt hàng nguyên seal hoặc mới swatch 1–2 lần (90–95%) kèm ảnh đầu cọ/bông mút rõ nét.'
+      'Nhóm son kem và phấn nước chỉ duyệt hàng chưa mở nắp hoặc mới dùng thử 1–2 lần còn 90–95% kèm ảnh đầu cọ hoặc bông mút rõ nét.'
     );
   }
 
@@ -286,8 +286,8 @@ export function getExpiringCabinetAlerts(
       status.isExpired ? 'expired' : status.tier === 'yellow' ? 'yellow' : 'red';
 
     const alertMessage = status.isExpired
-      ? `⛔ ${item.product_name} đã quá hạn PAO (${Math.abs(status.remainingDays)} ngày trước) — nên ngừng sử dụng để tránh kích ứng da.`
-      : `⚠️ ${item.product_name} của bạn còn ${status.remainingDays} ngày PAO (hết hạn an toàn ${status.safeUntilDate}).`;
+      ? `${item.product_name} đã quá hạn sử dụng sau mở nắp ${Math.abs(status.remainingDays)} ngày trước — nên ngừng dùng để tránh kích ứng da.`
+      : `${item.product_name} còn ${status.remainingDays} ngày hạn mở nắp, hết hạn an toàn ngày ${status.safeUntilDate.split('-').reverse().join('/')}.`;
 
     alerts.push({
       itemId: item.id,

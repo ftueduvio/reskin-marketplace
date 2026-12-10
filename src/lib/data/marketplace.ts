@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { cache } from 'react';
 import { cookies } from 'next/headers';
 import type {
   CategorySlug,
@@ -10,6 +11,7 @@ import type {
   WatchlistRow,
 } from '@/types/database';
 import { createAdminClient } from '@/lib/supabase/server';
+import { formatSellerName } from '@/lib/utils';
 import { getViewer } from './viewer';
 import {
   DEFAULT_OFFLINE_SAVED_IDS,
@@ -73,106 +75,115 @@ async function readOfflineCustomProducts(): Promise<ProductRow[]> {
   return Array.isArray(items) ? items : [];
 }
 
+const getMarketplaceProductsCached = cache(
+  async (includeSold: boolean): Promise<{ mode: 'live' | 'offline'; products: MarketplaceProduct[] }> => {
+    const viewer = await getViewer();
+
+    if (viewer.mode === 'live') {
+      try {
+        const admin = createAdminClient();
+        const productQuery = admin
+          .from('products')
+          .select('*')
+          .order('created_at', { ascending: false });
+
+        const { data: rows, error } = includeSold
+          ? await productQuery.neq('status', 'rejected_expired')
+          : await productQuery.eq('status', 'available');
+
+        if (error) throw error;
+
+        const sellerIds = Array.from(new Set((rows ?? []).map((p) => p.seller_id)));
+        const sellerMap = new Map<string, PublicProfileRow>();
+
+        if (sellerIds.length > 0) {
+          const { data: sellers, error: sellerErr } = await admin
+            .from('public_profiles')
+            .select('*')
+            .in('id', sellerIds);
+          if (!sellerErr && sellers) {
+            for (const seller of sellers) {
+              sellerMap.set(seller.id, {
+                ...seller,
+                full_name: formatSellerName(seller.full_name),
+              });
+            }
+          }
+        }
+
+        const products: MarketplaceProduct[] = (rows ?? []).map((row) => ({
+          ...row,
+          seller: sellerMap.get(row.seller_id) ?? null,
+        }));
+
+        return { mode: 'live', products };
+      } catch {
+        // fallback về dữ liệu mẫu bên dưới
+      }
+    }
+
+    const now = new Date();
+    const sellers = getOfflinePublicProfiles();
+    const store = getOfflineEscrowStore();
+    const cookieCustom = await readOfflineCustomProducts();
+    const memoryCustom = getOfflineCustomProducts();
+
+    // Gộp bài đăng mới của cả 2 tài khoản (memory store + cookie), khử trùng theo id
+    const seenIds = new Set<string>();
+    const allRows: ProductRow[] = [];
+    for (const row of [...memoryCustom, ...cookieCustom, ...getOfflineProducts(now)]) {
+      if (seenIds.has(row.id)) continue;
+      seenIds.add(row.id);
+      allRows.push(row);
+    }
+
+    const resolveOfflineSeller = (sellerId: string): PublicProfileRow | null => {
+      const fixed = sellers[sellerId];
+      if (fixed) return fixed;
+      const fromStore = store.profiles.get(sellerId);
+      if (!fromStore) return null;
+      const completionRate =
+        fromStore.total_orders_count > 0
+          ? Math.round((fromStore.completed_orders_count / fromStore.total_orders_count) * 100)
+          : 100;
+      return {
+        id: fromStore.id,
+        full_name: fromStore.full_name,
+        avatar_url: fromStore.avatar_url,
+        campus_area: fromStore.campus_area,
+        trust_score: fromStore.trust_score,
+        completed_orders_count: fromStore.completed_orders_count,
+        total_orders_count: fromStore.total_orders_count,
+        completion_rate: completionRate,
+        avg_packing_minutes: fromStore.avg_packing_minutes,
+        is_banned: fromStore.is_banned,
+        review_tags: [],
+        review_count: 0,
+        created_at: fromStore.created_at,
+      };
+    };
+
+    const products: MarketplaceProduct[] = allRows
+      .map((row) => ({
+        ...row,
+        status: getOfflineStoreProductStatus(row.id, row.status),
+        seller: resolveOfflineSeller(row.seller_id),
+      }))
+      .filter((row) =>
+        includeSold ? row.status !== 'rejected_expired' : row.status === 'available'
+      );
+
+    return { mode: 'offline', products };
+  }
+);
+
 /**
- * Lấy toàn bộ sản phẩm đang mở bán kèm hồ sơ tín nhiệm người bán (chỉ 2 truy vấn, 0 N+1).
+ * Lấy toàn bộ sản phẩm đang mở bán kèm hồ sơ tín nhiệm người bán (cache theo request để không truy vấn lặp giữa Layout & Page).
  */
 export async function getMarketplaceProducts(options?: {
   includeSold?: boolean;
 }): Promise<{ mode: 'live' | 'offline'; products: MarketplaceProduct[] }> {
-  const viewer = await getViewer();
-
-  if (viewer.mode === 'live') {
-    try {
-      const admin = createAdminClient();
-      const productQuery = admin
-        .from('products')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      const { data: rows, error } = options?.includeSold
-        ? await productQuery.neq('status', 'rejected_expired')
-        : await productQuery.eq('status', 'available');
-
-      if (error) throw error;
-
-      const sellerIds = Array.from(new Set((rows ?? []).map((p) => p.seller_id)));
-      const sellerMap = new Map<string, PublicProfileRow>();
-
-      if (sellerIds.length > 0) {
-        const { data: sellers, error: sellerErr } = await admin
-          .from('public_profiles')
-          .select('*')
-          .in('id', sellerIds);
-        if (!sellerErr && sellers) {
-          for (const seller of sellers) {
-            sellerMap.set(seller.id, seller);
-          }
-        }
-      }
-
-      const products: MarketplaceProduct[] = (rows ?? []).map((row) => ({
-        ...row,
-        seller: sellerMap.get(row.seller_id) ?? null,
-      }));
-
-      return { mode: 'live', products };
-    } catch {
-      // fallback về dữ liệu mẫu bên dưới
-    }
-  }
-
-  const now = new Date();
-  const sellers = getOfflinePublicProfiles();
-  const store = getOfflineEscrowStore();
-  const cookieCustom = await readOfflineCustomProducts();
-  const memoryCustom = getOfflineCustomProducts();
-
-  // Gộp bài đăng mới của cả 2 tài khoản (memory store + cookie), khử trùng theo id
-  const seenIds = new Set<string>();
-  const allRows: ProductRow[] = [];
-  for (const row of [...memoryCustom, ...cookieCustom, ...getOfflineProducts(now)]) {
-    if (seenIds.has(row.id)) continue;
-    seenIds.add(row.id);
-    allRows.push(row);
-  }
-
-  const resolveOfflineSeller = (sellerId: string): PublicProfileRow | null => {
-    const fixed = sellers[sellerId];
-    if (fixed) return fixed;
-    const fromStore = store.profiles.get(sellerId);
-    if (!fromStore) return null;
-    const completionRate =
-      fromStore.total_orders_count > 0
-        ? Math.round((fromStore.completed_orders_count / fromStore.total_orders_count) * 100)
-        : 100;
-    return {
-      id: fromStore.id,
-      full_name: fromStore.full_name,
-      avatar_url: fromStore.avatar_url,
-      campus_area: fromStore.campus_area,
-      trust_score: fromStore.trust_score,
-      completed_orders_count: fromStore.completed_orders_count,
-      total_orders_count: fromStore.total_orders_count,
-      completion_rate: completionRate,
-      avg_packing_minutes: fromStore.avg_packing_minutes,
-      is_banned: fromStore.is_banned,
-      review_tags: [],
-      review_count: 0,
-      created_at: fromStore.created_at,
-    };
-  };
-
-  const products: MarketplaceProduct[] = allRows
-    .map((row) => ({
-      ...row,
-      status: getOfflineStoreProductStatus(row.id, row.status),
-      seller: resolveOfflineSeller(row.seller_id),
-    }))
-    .filter((row) =>
-      options?.includeSold ? row.status !== 'rejected_expired' : row.status === 'available'
-    );
-
-  return { mode: 'offline', products };
+  return getMarketplaceProductsCached(Boolean(options?.includeSold));
 }
 
 /** Chi tiết 1 sản phẩm theo id (kèm hồ sơ người bán). */
@@ -202,7 +213,10 @@ export async function getProductDetailById(id: string): Promise<{
 
       return {
         mode: 'live',
-        product: { ...row, seller: seller ?? null },
+        product: {
+          ...row,
+          seller: seller ? { ...seller, full_name: formatSellerName(seller.full_name) } : null,
+        },
       };
     } catch {
       // fallback bên dưới

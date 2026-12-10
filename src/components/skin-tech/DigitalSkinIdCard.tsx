@@ -1,21 +1,7 @@
 import { Fingerprint } from 'lucide-react';
 import type { DigitalSkinId } from '@/types/database';
-import { SKIN_TYPE_LABEL } from '@/lib/skin-profile-options';
+import { SKIN_TYPE_LABEL, UNDERTONE_LABEL_VI } from '@/lib/skin-profile-options';
 import { cn } from '@/lib/utils';
-
-const CONCERN_LABEL: Record<string, string> = {
-  oil_control: 'Kiểm soát dầu',
-  pores: 'Se khít lỗ chân lông',
-  acne: 'Mụn',
-  dark_spots: 'Thâm sạm',
-  dryness: 'Khô da',
-  hydration: 'Cấp ẩm',
-  barrier: 'Hàng rào da',
-  redness: 'Ửng đỏ',
-  sensitivity: 'Nhạy cảm',
-  dullness: 'Xỉn màu',
-  blackheads: 'Mụn đầu đen',
-};
 
 const UNDERTONE_DOT: Record<DigitalSkinId['undertone'], string> = {
   Cool: 'bg-indigo-400',
@@ -48,19 +34,21 @@ function ChipRow({ label, items, tone }: { label: string; items: readonly string
   );
 }
 
-/** Thẻ "Hồ sơ Da Kỹ thuật số (Digital Skin ID)" dùng ở màn kết quả Quiz và đầu trang Tủ đồ. */
+/** Thẻ Hồ sơ cơ địa da dùng ở đầu trang Tủ đồ cá nhân. */
 export function DigitalSkinIdCard({ skinId, userName, className }: DigitalSkinIdCardProps) {
   return (
     <section
-      aria-label="Hồ sơ Da Kỹ thuật số"
+      aria-label="Hồ sơ cơ địa da"
       className={cn('overflow-hidden rounded-2xl border border-forest-900/10 bg-white shadow-card', className)}
     >
-      <div className="flex items-center gap-3 bg-gradient-to-r from-forest-900 to-forest-800 px-5 py-4 text-white">
-        <span className="flex size-10 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/15">
+      <div className="flex flex-wrap items-center gap-3 bg-gradient-to-r from-forest-900 to-forest-800 px-5 py-4 text-white">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/15">
           <Fingerprint className="size-5" aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-forest-200">Digital Skin ID</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-forest-200">
+            Hồ sơ cơ địa da
+          </p>
           <p className="truncate text-lg font-extrabold leading-tight">
             {userName ? `${userName} · ` : ''}
             {SKIN_TYPE_LABEL[skinId.skin_type]}
@@ -68,19 +56,20 @@ export function DigitalSkinIdCard({ skinId, userName, className }: DigitalSkinId
         </div>
         <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold ring-1 ring-white/15">
           <span className={cn('size-2 rounded-full', UNDERTONE_DOT[skinId.undertone])} />
-          Undertone {skinId.undertone}
+          {UNDERTONE_LABEL_VI[skinId.undertone]}
         </span>
       </div>
       <div className="grid gap-4 p-5 sm:grid-cols-2">
-        <ChipRow label="Lịch sử kích ứng" items={skinId.irritation_history} tone="border-rose-200 bg-rose-50 text-rose-700" />
-        <ChipRow label="Hoạt chất đang dùng" items={skinId.active_ingredients} tone="border-violet-200 bg-violet-50 text-violet-700" />
-        <div className="sm:col-span-2">
-          <ChipRow
-            label="Mục tiêu chăm sóc da"
-            items={skinId.skin_concerns.map((c) => CONCERN_LABEL[c] ?? c)}
-            tone="border-jade-100 bg-jade-50 text-jade-800"
-          />
-        </div>
+        <ChipRow
+          label="Lịch sử kích ứng"
+          items={skinId.irritation_history}
+          tone="border-rose-200 bg-rose-50 text-rose-700"
+        />
+        <ChipRow
+          label="Hoạt chất đang dùng"
+          items={skinId.active_ingredients}
+          tone="border-violet-200 bg-violet-50 text-violet-700"
+        />
       </div>
     </section>
   );

@@ -13,7 +13,7 @@ interface NavItem {
 
 const NAV_ITEMS: readonly NavItem[] = [
   { href: '/', label: 'Khám phá', icon: Compass },
-  { href: '/cabinet', label: 'Tủ đồ da', icon: Archive },
+  { href: '/cabinet', label: 'Tủ đồ sản phẩm của bạn', icon: Archive },
   { href: '/saved', label: 'Đã lưu', icon: Bookmark },
   { href: '/orders', label: 'Giao dịch', icon: ReceiptText },
 ];
@@ -23,27 +23,27 @@ export function NavLinks() {
 
   return (
     <nav aria-label="Điều hướng chính" className="border-t border-slate-100">
-      <ul className="mx-auto grid max-w-[1400px] grid-cols-4 gap-0.5 px-2 sm:flex sm:items-center sm:gap-1 sm:px-4 lg:px-6">
+      <ul className="mx-auto flex max-w-[1400px] items-center justify-between gap-0.5 overflow-x-auto px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:justify-start sm:gap-1 sm:px-4 lg:px-6">
         {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
           const active =
             href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
           return (
-            <li key={href} className="min-w-0">
+            <li key={href} className="shrink-0">
               <Link
                 href={href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'relative flex w-full items-center justify-center gap-1 whitespace-nowrap px-1 py-2.5 text-xs font-semibold transition sm:inline-flex sm:w-auto sm:justify-start sm:gap-2 sm:px-3.5 sm:text-sm sm:font-medium',
+                  'relative inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-2.5 text-[11px] font-semibold transition-colors sm:gap-2 sm:px-3.5 sm:text-sm sm:font-medium',
                   active ? 'text-forest-900' : 'text-slate-500 hover:text-slate-900'
                 )}
               >
                 <Icon
-                  className={cn('size-3.5 shrink-0 sm:size-4', active ? 'text-jade-700' : 'text-slate-400')}
+                  className={cn('size-3 shrink-0 sm:size-4', active ? 'text-jade-700' : 'text-slate-400')}
                   aria-hidden="true"
                 />
                 <span>{label}</span>
                 {active && (
-                  <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-forest-900 sm:inset-x-3" />
+                  <span className="absolute inset-x-1.5 -bottom-px h-0.5 rounded-full bg-forest-900 sm:inset-x-3" />
                 )}
               </Link>
             </li>

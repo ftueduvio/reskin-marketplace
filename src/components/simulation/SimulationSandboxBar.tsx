@@ -219,7 +219,7 @@ export function SimulationSandboxBar({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 bg-white/95 px-4 text-xs font-extrabold text-forest-900 shadow-pop backdrop-blur-md transition hover:border-jade-700 hover:bg-forest-50"
+          className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 bg-white/95 px-4 text-xs font-extrabold text-forest-900 shadow-pop transition-colors hover:border-jade-700 hover:bg-forest-50"
         >
           <span className="flex size-6 items-center justify-center rounded-full bg-forest-900 text-white">
             <FlaskConical className="size-3.5" aria-hidden="true" />

@@ -59,12 +59,12 @@ const STATUS_FILTERS: readonly { value: StatusFilter; label: string }[] = [
 
 const SLOT_FILTERS: readonly { value: SlotFilter; label: string; icon: typeof Sun | null }[] = [
   { value: 'all', label: 'Mọi buổi', icon: null },
-  { value: 'AM', label: 'Sáng AM', icon: Sun },
-  { value: 'PM', label: 'Tối PM', icon: Moon },
+  { value: 'AM', label: 'Buổi sáng', icon: Sun },
+  { value: 'PM', label: 'Buổi tối', icon: Moon },
   { value: 'BOTH', label: 'Cả hai', icon: SunMoon },
 ];
 
-const SLOT_LABEL: Record<UsageSlot, string> = { AM: 'Sáng AM', PM: 'Tối PM', BOTH: 'Cả hai buổi' };
+const SLOT_LABEL: Record<UsageSlot, string> = { AM: 'Buổi sáng', PM: 'Buổi tối', BOTH: 'Cả hai buổi' };
 
 interface Notice {
   readonly type: 'success' | 'error';
@@ -211,36 +211,36 @@ export function CosmeticCabinetView({ items, blacklist, skinId, userName, refere
               <span className="flex size-11 items-center justify-center rounded-xl bg-jade-50 text-jade-700">
                 <Sparkles className="size-5" aria-hidden="true" />
               </span>
-              <h2 className="text-base font-extrabold text-slate-900">Chưa có Digital Skin ID</h2>
-              <p className="text-sm text-slate-500">Làm quiz 45 giây để ReSkin chấm điểm hợp da và cảnh báo xung đột routine cho bạn.</p>
+              <h2 className="text-base font-extrabold text-slate-900">Chưa có Hồ sơ cơ địa da</h2>
+              <p className="text-sm text-slate-500">Hoàn thành khảo sát 45 giây để ReSkin chấm điểm độ hợp da và cảnh báo xung đột hoạt chất cho bạn.</p>
             </section>
           )}
           <div className="flex flex-wrap gap-2">
             <Link href="/skin-quiz" className="rs-btn-outline">
               <RefreshCcw className="size-4" aria-hidden="true" />
-              {skinId ? 'Làm lại Quiz 45s' : 'Làm Quiz 45s'}
+              {skinId ? 'Cập nhật khảo sát da' : 'Khảo sát cơ địa da'}
             </Link>
             <Link href="/cabinet/audit" className="rs-btn-primary">
               <ScanLine className="size-4" aria-hidden="true" />
-              Kiểm toán sản phẩm mới
+              Rà soát sản phẩm đang dùng
             </Link>
           </div>
         </div>
 
-        <section className="rs-card-pad" aria-label="Personal Blacklist">
+        <section className="rs-card-pad" aria-label="Danh sách thành phần cần tránh">
           <div className="flex items-center justify-between gap-3">
             <h2 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
               <ShieldAlert className="size-[18px] text-rose-600" aria-hidden="true" />
-              Personal Blacklist
+              Danh sách thành phần cần tránh
             </h2>
             <span className="rs-chip border-rose-200 bg-rose-50 tabular-nums text-rose-700">{blacklist.length} chất</span>
           </div>
-          <p className="mt-1 text-xs text-slate-500">Sản phẩm chứa các chất này sẽ bị chấm 🔴 trên sàn giao dịch.</p>
+          <p className="mt-1 text-xs text-slate-500">Sản phẩm chứa các thành phần này sẽ được cảnh báo không khuyến nghị trên sàn giao dịch.</p>
 
           <ul className="mt-4 grid gap-2 sm:grid-cols-2">
             {blacklist.length === 0 && (
               <li className="rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-400 sm:col-span-2">
-                Chưa có chất nào. Hãy kiểm toán tủ đồ để hệ thống tự tìm thủ phạm.
+                Chưa có thành phần nào cần tránh.
               </li>
             )}
             {blacklist.map((entry) => (
@@ -254,7 +254,7 @@ export function CosmeticCabinetView({ items, blacklist, skinId, userName, refere
                       disabled={pending}
                       onClick={() => run(() => removeBlacklistEntryAction(entry.id))}
                       className="rounded-full p-1 text-rose-400 transition hover:bg-rose-100 hover:text-rose-700"
-                      aria-label={`Gỡ ${entry.inci_name} khỏi Blacklist`}
+                      aria-label={`Gỡ ${entry.inci_name} khỏi danh sách thành phần cần tránh`}
                     >
                       <X className="size-3.5" aria-hidden="true" />
                     </button>
@@ -275,15 +275,15 @@ export function CosmeticCabinetView({ items, blacklist, skinId, userName, refere
             <input
               value={blacklistName}
               onChange={(e) => setBlacklistName(e.target.value)}
-              placeholder="Tên thành phần (vd: Coconut Oil)"
-              aria-label="Tên thành phần cần thêm vào Blacklist"
+              placeholder="Tên thành phần"
+              aria-label="Tên thành phần cần tránh"
               className="rs-input sm:flex-1"
             />
             <input
               value={blacklistReason}
               onChange={(e) => setBlacklistReason(e.target.value)}
-              placeholder="Lý do (tùy chọn)"
-              aria-label="Lý do nghi ngờ"
+              placeholder="Lý do"
+              aria-label="Lý do cần tránh"
               className="rs-input sm:flex-1"
             />
             <button type="submit" disabled={pending || blacklistName.trim().length === 0} className="rs-btn-outline shrink-0">
@@ -302,9 +302,9 @@ export function CosmeticCabinetView({ items, blacklist, skinId, userName, refere
               <TriangleAlert className="size-[18px]" aria-hidden="true" />
             </span>
             <div>
-              <p className="text-sm font-extrabold text-rose-900">Cảnh báo hạn mở nắp (PAO)</p>
+              <p className="text-sm font-extrabold text-rose-900">Cảnh báo hạn mở nắp</p>
               <p className="text-xs text-rose-800/80">
-                <span className="font-bold tabular-nums">{alerts.length}</span> sản phẩm còn ≤ 30 ngày hoặc đã quá hạn — nên dùng hết hoặc ngừng sử dụng.
+                <span className="font-bold tabular-nums">{alerts.length}</span> sản phẩm còn dưới 30 ngày hoặc đã quá hạn — nên dùng hết hoặc ngừng sử dụng.
               </p>
             </div>
           </div>
@@ -341,9 +341,9 @@ export function CosmeticCabinetView({ items, blacklist, skinId, userName, refere
               <Archive className="size-6" aria-hidden="true" />
             </span>
             <p className="text-sm font-semibold text-slate-700">{items.length === 0 ? 'Tủ đồ đang trống' : 'Không có sản phẩm phù hợp bộ lọc'}</p>
-            <p className="max-w-sm text-xs text-slate-500">Kiểm toán vỏ hộp hàng loạt hoặc thêm thủ công để bắt đầu theo dõi PAO.</p>
+            <p className="max-w-sm text-xs text-slate-500">Rà soát sản phẩm đang dùng hoặc thêm thủ công để bắt đầu theo dõi hạn mở nắp.</p>
             <Link href="/cabinet/audit" className="rs-btn-primary">
-              Kiểm toán sản phẩm mới
+              Rà soát sản phẩm đang dùng
             </Link>
           </div>
         ) : (
@@ -426,7 +426,7 @@ export function CosmeticCabinetView({ items, blacklist, skinId, userName, refere
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title="Thêm món vào tủ đồ"
-        description="Nhập thông tin sản phẩm bạn đang có để theo dõi PAO và lọc chất dị ứng."
+        description="Nhập thông tin sản phẩm bạn đang có để theo dõi hạn mở nắp và lọc thành phần gây kích ứng."
         footer={
           <>
             <button type="button" onClick={() => setModalOpen(false)} className="rs-btn-ghost" disabled={pending}>
@@ -447,15 +447,15 @@ export function CosmeticCabinetView({ items, blacklist, skinId, userName, refere
           <div className="grid gap-3 sm:grid-cols-[1fr_170px]">
             <label className="block text-xs font-semibold text-slate-500">
               Tên sản phẩm *
-              <input value={form.product_name} onChange={(e) => setForm((f) => ({ ...f, product_name: e.target.value }))} className="rs-input mt-1.5" placeholder="Vd: Niacinamide 10% + Zinc 1%" />
+              <input value={form.product_name} onChange={(e) => setForm((f) => ({ ...f, product_name: e.target.value }))} className="rs-input mt-1.5" placeholder="Nhập tên sản phẩm" />
             </label>
             <label className="block text-xs font-semibold text-slate-500">
               Thương hiệu
-              <input value={form.brand} onChange={(e) => setForm((f) => ({ ...f, brand: e.target.value }))} className="rs-input mt-1.5" placeholder="The Ordinary" />
+              <input value={form.brand} onChange={(e) => setForm((f) => ({ ...f, brand: e.target.value }))} className="rs-input mt-1.5" placeholder="Nhập tên thương hiệu" />
             </label>
           </div>
           <div>
-            <p className="mb-1.5 text-xs font-semibold text-slate-500">Thành phần INCI</p>
+            <p className="mb-1.5 text-xs font-semibold text-slate-500">Bảng thành phần</p>
             <InciTagEditor value={form.inci} onChange={(inci) => setForm((f) => ({ ...f, inci }))} />
           </div>
           <div>
@@ -474,9 +474,9 @@ export function CosmeticCabinetView({ items, blacklist, skinId, userName, refere
             <label className="block text-xs font-semibold text-slate-500">
               Buổi sử dụng
               <select value={form.usage_slot} onChange={(e) => setForm((f) => ({ ...f, usage_slot: e.target.value as UsageSlot }))} className="rs-input mt-1.5">
-                <option value="AM">Sáng (AM)</option>
-                <option value="PM">Tối (PM)</option>
-                <option value="BOTH">Cả hai</option>
+                <option value="AM">Buổi sáng</option>
+                <option value="PM">Buổi tối</option>
+                <option value="BOTH">Cả hai buổi</option>
               </select>
             </label>
             <label className="block text-xs font-semibold text-slate-500">
@@ -490,11 +490,11 @@ export function CosmeticCabinetView({ items, blacklist, skinId, userName, refere
               />
             </label>
             <label className="block text-xs font-semibold text-slate-500">
-              PAO (tháng)
+              Hạn sử dụng sau mở nắp
               <select value={form.pao_months} onChange={(e) => setForm((f) => ({ ...f, pao_months: Number(e.target.value) }))} className="rs-input mt-1.5 tabular-nums">
                 {PAO_MONTH_CHOICES.map((m) => (
                   <option key={m} value={m}>
-                    {m}M
+                    {m} tháng
                   </option>
                 ))}
               </select>

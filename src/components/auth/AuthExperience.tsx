@@ -38,7 +38,6 @@ import {
   validateVietnamPhone,
 } from '@/lib/auth-storage';
 import { clearQuizFlowState, setQuizFlowState } from '@/lib/skin-quiz-storage';
-import { savePrimaryAccountSnapshot } from '@/lib/peer-account';
 import { cn } from '@/lib/utils';
 
 type AuthTab = 'register' | 'login';
@@ -202,7 +201,6 @@ export function AuthExperience({ isSupabaseLive }: AuthExperienceProps) {
 
             await syncLocalAuthSessionAction(payload.user);
             setActiveLocalUser(payload.user);
-            savePrimaryAccountSnapshot(payload.user);
             clearQuizFlowState();
             router.push('/skin-quiz');
             router.refresh();
@@ -235,7 +233,6 @@ export function AuthExperience({ isSupabaseLive }: AuthExperienceProps) {
       }
 
       await syncLocalAuthSessionAction(localRes.user);
-      savePrimaryAccountSnapshot(localRes.user);
       clearQuizFlowState();
       router.push('/skin-quiz');
       router.refresh();
@@ -261,7 +258,6 @@ export function AuthExperience({ isSupabaseLive }: AuthExperienceProps) {
 
         if (serverRes.ok) {
           setActiveLocalUser(serverRes.user);
-          savePrimaryAccountSnapshot(serverRes.user);
           setQuizFlowState(serverRes.hasSkinId ? 'completed' : 'skipped');
           router.push('/');
           router.refresh();
@@ -286,7 +282,6 @@ export function AuthExperience({ isSupabaseLive }: AuthExperienceProps) {
       }
 
       await syncLocalAuthSessionAction(localRes.user);
-      savePrimaryAccountSnapshot(localRes.user);
       // Đăng nhập thành công -> chuyển thẳng vào trang chủ /
       setQuizFlowState('skipped');
       router.push('/');
@@ -333,11 +328,7 @@ export function AuthExperience({ isSupabaseLive }: AuthExperienceProps) {
             </div>
 
             <div>
-              <p className="inline-flex items-center gap-1.5 rounded-full border border-[#B7E4C7]/30 bg-white/10 px-3 py-1 text-[11px] font-bold tracking-wide text-[#D8F3DC]">
-                <Sparkles className="size-3.5 text-[#B7E4C7]" aria-hidden="true" />
-                SKIN-TECH MARKETPLACE
-              </p>
-              <h1 className="mt-4 text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
+              <h1 className="text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
                 Sàn pass mỹ phẩm hợp da, minh bạch
               </h1>
               <p className="mt-2.5 text-sm leading-relaxed text-[#D8F3DC]/90">
@@ -451,7 +442,7 @@ export function AuthExperience({ isSupabaseLive }: AuthExperienceProps) {
                       setTouched((prev) => ({ ...prev, fullName: true }));
                     }}
                     onBlur={() => setTouched((prev) => ({ ...prev, fullName: true }))}
-                    placeholder="Ví dụ: Nguyễn Lan Anh"
+                    placeholder="Nhập họ và tên của bạn"
                     aria-invalid={Boolean(touched.fullName && registerErrors.fullName)}
                     className={cn(
                       'rs-input pl-10',
@@ -701,7 +692,7 @@ export function AuthExperience({ isSupabaseLive }: AuthExperienceProps) {
                   Chào mừng quay lại ReSkin
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  Đăng nhập để tiếp tục mua sắm hợp da, quản lý tủ đồ và ví bảo chứng Escrow.
+                  Đăng nhập để tiếp tục mua sắm hợp da, quản lý tủ đồ và Ví bảo chứng.
                 </p>
               </div>
 

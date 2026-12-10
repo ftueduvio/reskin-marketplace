@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowRight, ChevronDown, ChevronUp, GitCompareArrows, Plus, X } from 'lucide-react';
-import { formatVnd } from '@/lib/utils';
+import { formatProductTitle, formatVnd } from '@/lib/utils';
 import { MAX_COMPARE_ITEMS, useCompare } from './CompareContext';
 import { AddCompareModal } from './AddCompareModal';
 import { ProductThumbnail } from './ProductThumbnail';
@@ -33,7 +33,7 @@ export function StickyCompareTray() {
         <div
           role="region"
           aria-label="Khay so sánh sản phẩm"
-          className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 shadow-[0_-10px_30px_-12px_rgb(15_23_42/0.14)] backdrop-blur-md"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 shadow-[0_-10px_30px_-12px_rgb(15_23_42/0.14)]"
         >
           <div className="mx-auto max-w-[1400px] px-4 py-3 lg:px-6">
             {limitWarning && (
@@ -96,14 +96,16 @@ export function StickyCompareTray() {
                   >
                     <ProductThumbnail
                       src={item.cover_photo_url}
-                      alt={item.title}
+                      alt={formatProductTitle(item.title)}
                       brand={item.brand}
                       categorySlug={item.category_slug}
                       productCategory={item.product_category}
                       className="size-10 shrink-0 rounded-lg border border-white shadow-xs"
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-bold text-slate-900">{item.title}</p>
+                      <p className="truncate text-xs font-bold text-slate-900">
+                        {formatProductTitle(item.title)}
+                      </p>
                       <p className="text-[11px] font-semibold tabular-nums text-forest-900">
                         {formatVnd(item.price)}
                       </p>
@@ -111,7 +113,7 @@ export function StickyCompareTray() {
                     <button
                       type="button"
                       onClick={() => removeFromCompare(item.id)}
-                      aria-label={`Bỏ ${item.title} khỏi khay so sánh`}
+                      aria-label={`Bỏ ${formatProductTitle(item.title)} khỏi khay so sánh`}
                       className="rounded-lg p-1 text-slate-400 transition hover:bg-white hover:text-rose-600"
                     >
                       <X className="size-4" aria-hidden="true" />

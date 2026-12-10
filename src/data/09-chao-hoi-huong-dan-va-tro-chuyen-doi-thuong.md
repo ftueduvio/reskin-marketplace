@@ -1,6 +1,6 @@
 ---
 chu_de: Chào hỏi, giới thiệu bản sắc trợ lý ReSkin AI, hướng dẫn sử dụng toàn diện từ A-Z, giải đáp tâm lý người dùng, tư vấn chăm sóc da đời thường và từ điển giải mã ngôn ngữ nhắn tin
-tu_khoa: [chào, xin chào, chào bạn, chào shop, alo, bạn là ai, trợ lý, người thật hay ai, giúp gì, hỗ trợ gì, làm được gì, tính năng, hướng dẫn sử dụng, dùng web như thế nào, cách dùng, cách mua, cách bán, mới vào, người mới, bắt đầu từ đâu, cảm ơn, tạm biệt, uy tín không, có lừa đảo không, an toàn không, vệ sinh không, sạch không, sinh viên, tiết kiệm, giá rẻ, ngân sách thấp, chăm sóc da cơ bản, quy trình dưỡng da, mới tập skincare, thức khuya, ôn thi, nổi mụn, da dầu, da khô, da hỗn hợp, da nhạy cảm, phục hồi da, quên mật khẩu, đổi thông tin, lỗi camera, quét mã vạch, kiểm toán mỹ phẩm, tủ đồ da, trả giá, mặc cả, đổi đồ, giao dịch ngoài, khiếu nại, bom hàng, liên hệ hỗ trợ, nhân viên, phân vân, chọn cái nào]
+tu_khoa: [chào, xin chào, chào bạn, chào shop, alo, bạn là ai, trợ lý, người thật hay ai, giúp gì, hỗ trợ gì, làm được gì, tính năng, hướng dẫn sử dụng, dùng web như thế nào, cách dùng, cách mua, cách bán, mới vào, người mới, bắt đầu từ đâu, cảm ơn, tạm biệt, uy tín không, có lừa đảo không, an toàn không, vệ sinh không, sạch không, sinh viên, tiết kiệm, giá rẻ, ngân sách thấp, chăm sóc da cơ bản, quy trình dưỡng da, mới tập skincare, thức khuya, ôn thi, nổi mụn, da dầu, da khô, da hỗn hợp, da nhạy cảm, phục hồi da, quên mật khẩu, đổi thông tin, lỗi camera, quét mã vạch, tủ đồ sản phẩm của bạn, 3 mức an toàn, trả giá, mặc cả, đổi đồ, giao dịch ngoài, khiếu nại, bom hàng, liên hệ hỗ trợ, nhân viên, phân vân, chọn cái nào]
 ---
 
 # Cẩm nang Giao tiếp Đời thường, Hướng dẫn Sử dụng ReSkin & Tư vấn Toàn diện
@@ -39,8 +39,8 @@ Khi người dùng hỏi *"Bạn có thể giúp gì cho tôi?"*, *"Bạn làm �
    - *Ví dụ thử ngay:* `"Soi đèn flash kiểm chứng dung tích chai đục làm thế nào?"`
 5. **Tra cứu mã giảm giá & giao nhận trực tiếp 0đ ship:** Kiểm tra điều kiện áp dụng mã `FREESHIP12`, `NEWRESKIN20`, `FTUPOINT15` và điểm hẹn gặp mặt quét mã QR tại ĐH Ngoại thương (91 Chùa Láng), Cầu Giấy, Đống Đa.
    - *Ví dụ thử ngay:* `"Mã FREESHIP12 áp dụng cho đơn như thế nào?"`
-6. **Hướng dẫn đăng bán đạt Tích Xanh 3 Điểm & định giá pass:** Hướng dẫn chụp hóa đơn gốc, mã lô sản xuất (Batch Code) và ảnh soi đèn flash để tin đăng lên top uy tín.
-   - *Ví dụ thử ngay:* `"Làm sao để sản phẩm đăng bán được gắn Tích Xanh 3 Điểm?"`
+6. **Hướng dẫn đăng bán đạt 3 mức an toàn & định giá bán lại:** Hướng dẫn chụp hóa đơn gốc, mã lô sản xuất và ảnh soi đèn flash để tin đăng lên top uy tín.
+   - *Ví dụ thử ngay:* `"Làm sao để sản phẩm đăng bán được gắn 3 mức an toàn?"`
 7. **Bảo vệ giao dịch Ví bảo chứng & xử lý sự cố:** Hướng dẫn cơ chế giữ tiền 24 giờ thẩm định, xử lý khi bị bom hàng (đền bù 32.000đ) và gửi bằng chứng khiếu nại tới Trọng tài 3 bên.
    - *Ví dụ thử ngay:* `"Mình bị bom hàng phải làm sao?"`
 
@@ -59,7 +59,7 @@ Khi người dùng hỏi *"Tôi sử dụng web thế nào?"*, *"Mới vào tran
    - **70–89 điểm (Vàng):** An toàn về thành phần nhưng kết cấu hoặc tông màu chưa tối ưu hoàn toàn.
    - **Dưới 70 điểm (Đỏ):** Chứa chất nằm trong danh sách dị ứng hoặc xung đột hoạt chất bạn đang dùng.
 3. **Bước 3 — Lọc thông minh & So sánh song song:**
-   - Dùng cột **Bộ lọc thông minh** bên trái để thu hẹp theo khu vực nhận hàng (*ĐH FTU*, *Cầu Giấy*, *Đống Đa*), nhóm sản phẩm, tình trạng dung tích còn lại và huy hiệu **Tích Xanh 3 Điểm**.
+   - Dùng cột **Bộ lọc thông minh** bên trái để thu hẹp theo khu vực nhận hàng (*ĐH FTU*, *Cầu Giấy*, *Đống Đa*), nhóm sản phẩm, tình trạng dung tích còn lại và huy hiệu **3 mức an toàn**.
    - Bấm **`+ So sánh`** trên tối đa 3 thẻ sản phẩm để mở **Bảng so sánh** đối chiếu cạnh nhau từng thành phần, hạn mở nắp và mức tiết kiệm.
 
 ### 2.2. Hướng dẫn chi tiết quy trình Mua hàng an toàn (6 bước)
@@ -74,7 +74,7 @@ Khi người dùng hỏi *"Tôi sử dụng web thế nào?"*, *"Mới vào tran
 1. **Kiểm tra điều kiện đăng bán:** Sản phẩm phải là hàng chính hãng có bao bì gốc, mã lô rõ ràng, hạn mở nắp PAO thực tế còn tối thiểu **1 tháng**, và không thuộc nhóm cấm vệ sinh (mascara đã mở, kẻ mắt nước, son kem/son bóng đã chạm môi, mỹ phẩm tự chiết).
 2. **Mở biểu mẫu đăng bán:** Bấm nút **`+ Đăng bán`** màu xanh đậm trên thanh công cụ phía trên.
 3. **Quét vỏ hộp tự động (OCR):** Tải ảnh chụp rõ mặt trước và mặt sau bao bì để hệ thống tự động nhận diện tên thương hiệu, dòng sản phẩm, dung tích chuẩn (ml/g) và ký hiệu PAO (`6M`, `12M`, `24M`).
-4. **Tải bộ 3 ảnh kiểm chứng để nhận Tích Xanh 3 Điểm:**
+4. **Tải bộ 3 ảnh kiểm chứng để nhận 3 mức an toàn:**
    - Ảnh chụp hóa đơn mua hàng hoặc lịch sử đơn hàng từ gian hàng chính hãng (Shopee Mall, LazMall, Olive Young, Hasaki...).
    - Ảnh chụp cận cảnh mã lô sản xuất (Batch Code) và hạn sử dụng in trên đáy chai/đuôi tuýp.
    - Ảnh soi đèn flash trong phòng tối (áp sát đèn flash điện thoại sau lưng chai vỏ đục để thấy rõ vạch dung tích còn lại).
@@ -107,7 +107,7 @@ Khi người dùng hỏi *"Tôi sử dụng web thế nào?"*, *"Mới vào tran
 - **Hỏi:** *"Trang web này có uy tín không? Chuyển tiền trước có sợ bị lừa mất tiền hay nhận phải hàng giả không?"*
   - **Trả lời:** Bạn hoàn toàn không phải chuyển tiền trực tiếp vào túi người bán trước khi nhận hàng. ReSkin bảo vệ giao dịch qua 3 lớp:
     1. **Ví bảo chứng 2 chiều:** Tiền thanh toán của bạn được khóa tạm giữ trên hệ thống ReSkin. Người bán chỉ nhận được tiền sau khi bạn đã nhận hàng và hết **24 giờ thẩm định** mà không có khiếu nại.
-    2. **Chứng từ Tích Xanh 3 Điểm:** Đối chiếu đồng thời hóa đơn mua chính hãng, mã lô sản xuất (Batch Code) và ảnh soi đèn flash thực tế.
+    2. **Chứng từ 3 mức an toàn:** Đối chiếu đồng thời hóa đơn mua chính hãng, mã lô sản xuất và ảnh soi đèn flash thực tế.
     3. **Trọng tài 3 bên:** Nếu trong vòng 24 giờ sau khi nhận hàng bạn phát hiện hàng giả, sai dung tích hoặc biến chất, bạn chỉ cần bấm **Khiếu nại** và tải ảnh bằng chứng — Trọng tài sẽ đóng băng tiền ngay lập tức và hoàn lại **100% tiền** cho bạn.
 - **Hỏi:** *"Người bán nhắn tin rủ mình kết bạn Zalo hoặc chuyển khoản riêng ngoài web để đỡ tốn phí sàn, có nên đồng ý không?"*
   - **Trả lời:** **Tuyệt đối không nên.** Hệ thống chat ReSkin có bộ lọc tự động chặn số điện thoại và lời mời giao dịch ngoài luồng để bảo vệ bạn. Nếu chuyển khoản trực tiếp ngoài sàn, bạn sẽ mất toàn bộ quyền bảo vệ của Ví bảo chứng, không được hoàn tiền nếu gặp hàng giả và không được đền bù 32.000đ nếu bị bùng hẹn.
@@ -124,7 +124,7 @@ Khi người dùng hỏi *"Tôi sử dụng web thế nào?"*, *"Mới vào tran
 
 ### 3.4. Nhóm thắc mắc về Tài khoản & Lỗi kỹ thuật thường gặp
 - **Hỏi:** *"Lúc mới vào web mình lỡ bấm Bỏ qua bài khảo sát da, giờ muốn làm lại hoặc sửa loại da thì làm sao?"*
-  - **Trả lời:** Bạn nhìn lên thanh thông báo ngay đầu trang chủ và bấm nút **Khảo sát da** (hoặc nút **Cập nhật Quiz** nếu đã làm trước đó), hoặc vào mục **Tủ đồ da** -> bấm **Làm lại Quiz 45s**. Điểm hợp da toàn sàn sẽ tự động cập nhật lại ngay lập tức.
+  - **Trả lời:** Bạn vào mục **Tủ đồ sản phẩm của bạn** -> bấm **Làm lại khảo sát da**. Điểm hợp da toàn sàn sẽ tự động cập nhật lại ngay lập tức.
 - **Hỏi:** *"Mình mở camera quét mã vạch trên điện thoại nhưng màn hình bị đen hoặc không hiện camera thì sửa thế nào?"*
   - **Trả lời:** Hãy kiểm tra 2 điểm: (1) Đảm bảo bạn đang truy cập qua đường dẫn bảo mật **`https://`** (ví dụ `https://reskin-marketplace.vercel.app`) vì trình duyệt điện thoại chặn camera trên kết nối `http://`; (2) Cấp quyền **Cho phép truy cập Camera** cho trình duyệt trong phần cài đặt trang web. Nếu bề mặt chai nhựa tròn bóng khiến camera khó bắt nét, bạn có thể bấm nút **Tải ảnh chụp mã vạch lên** ngay trong khung quét để hệ thống đọc từ ảnh.
 
@@ -153,7 +153,7 @@ Khi người dùng hỏi *"Mình phân vân giữa món A và món B thì nên c
 - So sánh trực tiếp 4 tiêu chí thực tế:
   1. **Điểm tương thích với Hồ sơ Da** của người dùng (món nào sạch chất dị ứng và khớp loại da hơn).
   2. **Hiệu quả kinh tế (Giá pass / Dung tích thực còn lại)** và **Hạn mở nắp PAO** còn lại.
-  3. **Mức độ kiểm chứng** (món nào có đủ **Tích Xanh 3 Điểm**).
+  3. **Mức độ kiểm chứng** (món nào có đủ **3 mức an toàn**).
   4. **Thuận tiện giao nhận** (món nào cùng khu vực ĐH FTU / Cầu Giấy / Đống Đa để nhận trực tiếp 0đ ship).
 - Gợi ý người dùng bấm **`+ So sánh`** trên cả hai sản phẩm để xem bảng đối chiếu trực quan ngay trên màn hình.
 

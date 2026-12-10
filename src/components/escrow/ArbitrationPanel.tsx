@@ -15,7 +15,7 @@ import {
 import type { DisputeAction, DisputeReasonCode } from '@/types/database';
 import type { EnrichedOrder } from '@/lib/data/orders';
 import { resolveDisputeAction } from '@/actions/escrow';
-import { cn, formatVnd } from '@/lib/utils';
+import { cn, formatProductTitle, formatVnd } from '@/lib/utils';
 import { ProductThumbnail } from '@/components/marketplace/ProductThumbnail';
 
 interface ArbitrationPanelProps {
@@ -24,9 +24,9 @@ interface ArbitrationPanelProps {
 }
 
 const REASON_LABELS: Record<DisputeReasonCode, string> = {
-  broken_leaking: 'Hàng vỡ / rò rỉ do vận chuyển',
-  fake_batch_mismatch: 'Batch code không khớp hóa đơn (nghi hàng giả)',
-  volume_deficit_30: 'Dung tích thực tế hụt >30% so với ảnh soi đèn flash',
+  broken_leaking: 'Hàng vỡ hoặc rò rỉ do vận chuyển',
+  fake_batch_mismatch: 'Mã lô sản xuất không khớp hóa đơn',
+  volume_deficit_30: 'Dung tích thực tế hụt hơn 30% so với ảnh soi đèn flash',
 };
 
 const RESOLUTION_BRANCHES: readonly {
@@ -38,35 +38,35 @@ const RESOLUTION_BRANCHES: readonly {
 }[] = [
   {
     action: 'approve_fake_or_expired',
-    label: '1. Xác nhận Hàng giả / Hết PAO',
-    sub: 'Hoàn 100% người mua · Khóa vĩnh viễn người bán (Trust = 0)',
+    label: '1. Xác nhận hàng giả hoặc quá hạn',
+    sub: 'Hoàn 100% người mua · Khóa vĩnh viễn tài khoản người bán',
     tone: 'border-rose-300 bg-rose-50 text-rose-900 hover:bg-rose-100',
     icon: Ban,
   },
   {
     action: 'approve_volume_deficit',
-    label: '2. Khai khống dung tích >30%',
-    sub: 'Hoàn 100% người mua · Phạt người bán 32.000đ ship 2 chiều & -20 điểm uy tín',
+    label: '2. Khai khống dung tích hơn 30%',
+    sub: 'Hoàn 100% người mua · Phạt người bán 32.000đ phí vận chuyển và trừ 20 điểm uy tín',
     tone: 'border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100',
     icon: ShieldAlert,
   },
   {
     action: 'reject_false_dispute',
     label: '3. Bác khiếu nại sai sự thật',
-    sub: 'Giải ngân ngay cho người bán · Khóa voucher người mua 30 ngày',
+    sub: 'Giải ngân ngay cho người bán · Khóa mã ưu đãi người mua 30 ngày',
     tone: 'border-jade-200 bg-jade-50 text-forest-900 hover:bg-jade-100',
     icon: CheckCircle2,
   },
   {
     action: 'buyer_no_show',
-    label: '4. Bom hàng / Bùng hẹn',
-    sub: 'Trích 32.000đ đền bù người bán · Hoàn phần còn lại · +1 strike người mua',
+    label: '4. Bom hàng hoặc không đến hẹn',
+    sub: 'Trích 32.000đ đền bù người bán · Hoàn phần còn lại · Ghi nhận 1 lần vi phạm',
     tone: 'border-violet-200 bg-violet-50 text-violet-900 hover:bg-violet-100',
     icon: UserX,
   },
   {
     action: 'approve_shipping_damage',
-    label: '5. Lỗi vỡ/rò rỉ do vận chuyển',
+    label: '5. Lỗi vỡ hoặc rò rỉ do vận chuyển',
     sub: 'Hoàn 100% người mua · Không trừ điểm tín nhiệm người bán',
     tone: 'border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100',
     icon: Truck,
@@ -111,12 +111,12 @@ export function ArbitrationPanel({ disputedOrders, isAdmin }: ArbitrationPanelPr
           </span>
           <div>
             <p className="text-sm font-extrabold text-slate-900">
-              Bảng điều khiển Trọng tài ReSkin (Phân hệ 5.2)
+              Trung tâm xử lý tranh chấp ReSkin
             </p>
             <p className="text-xs text-slate-600">
               {isAdmin
-                ? 'Bạn đang ở vai Trọng tài ReSkin — có toàn quyền phán quyết và điều phối dòng tiền Escrow.'
-                : 'Chuyển vai trên Navbar sang "Trọng tài ReSkin" để kích hoạt nút ban hành phán quyết.'}
+                ? 'Bạn có quyền xem xét chứng từ và ban hành quyết định xử lý Ví bảo chứng.'
+                : 'Chỉ quản trị viên ReSkin mới có quyền ban hành quyết định xử lý khiếu nại.'}
             </p>
           </div>
         </div>
@@ -161,7 +161,7 @@ export function ArbitrationPanel({ disputedOrders, isAdmin }: ArbitrationPanelPr
                     </span>
                   </div>
                   <h3 className="mt-1 text-base font-extrabold text-slate-900">
-                    {order.product?.title ?? 'Sản phẩm mỹ phẩm'}
+                    {order.product ? formatProductTitle(order.product.title) : 'Sản phẩm mỹ phẩm'}
                   </h3>
                   <p className="mt-0.5 text-xs text-slate-500">
                     Người mua: <span className="font-semibold text-slate-700">{order.buyerName}</span>
@@ -180,7 +180,7 @@ export function ArbitrationPanel({ disputedOrders, isAdmin }: ArbitrationPanelPr
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4">
                   <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-jade-700">
-                    Bên A · Chứng từ 3 điểm ban đầu (Người bán)
+                    Chứng từ 3 điểm ban đầu của người bán
                   </p>
                   <div className="flex gap-3">
                     {order.product && (
@@ -201,7 +201,7 @@ export function ArbitrationPanel({ disputedOrders, isAdmin }: ArbitrationPanelPr
                         </span>
                       </p>
                       <p>
-                        Mã lô (Batch):{' '}
+                        Mã lô sản xuất:{' '}
                         <span className="font-mono font-bold text-slate-900">
                           {order.product?.batch_code_text ?? 'Không có'}
                         </span>
@@ -218,7 +218,7 @@ export function ArbitrationPanel({ disputedOrders, isAdmin }: ArbitrationPanelPr
 
                 <div className="rounded-2xl border border-rose-200/80 bg-rose-50/40 p-4">
                   <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-rose-700">
-                    Bên B · Bằng chứng khiếu nại (Người mua)
+                    Bằng chứng khiếu nại của người mua
                   </p>
                   <p className="text-xs leading-relaxed text-slate-800">
                     “{order.dispute?.description ?? 'Người mua báo cáo sản phẩm không đúng tình trạng kiểm chứng.'}”
@@ -245,7 +245,7 @@ export function ArbitrationPanel({ disputedOrders, isAdmin }: ArbitrationPanelPr
                     onChange={(e) =>
                       setNotesByOrder((prev) => ({ ...prev, [order.id]: e.target.value }))
                     }
-                    placeholder="Vd: Đối chiếu ảnh soi đèn flash xác nhận hụt 40% so với công bố..."
+                    placeholder="Nhập ghi chú kết quả đối chiếu chứng từ..."
                     className="rs-input mt-1.5"
                   />
                 </label>

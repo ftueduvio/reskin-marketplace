@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import type { AssistantSuggestedProduct } from '@/app/api/assistant/route';
 import { useCompare } from '@/components/marketplace/CompareContext';
-import { cn, formatVnd } from '@/lib/utils';
+import { cn, formatProductTitle, formatVnd } from '@/lib/utils';
 
 interface AiSkinAssistantDrawerProps {
   readonly userName: string;
@@ -31,8 +31,8 @@ interface ChatEntry {
 const QUICK_PROMPTS = [
   'Gợi ý 2 món hợp da tôi nhất đang bán',
   'Dùng BHA chung buổi với Retinol được không?',
-  'Giải thích các chất trong Blacklist của tôi',
-  'Cơ chế QR Handshake 0đ ship hoạt động thế nào?',
+  'Giải thích các thành phần cần tránh của tôi',
+  'Cơ chế bàn giao trực tiếp qua mã QR hoạt động thế nào?',
 ] as const;
 
 /** Render gọn **đậm** & xuống dòng cho tin nhắn trợ lý mà không cần thư viện markdown ngoài */
@@ -74,7 +74,7 @@ export function AiSkinAssistantDrawer({ userName, skinSummary }: AiSkinAssistant
     {
       id: 'welcome',
       role: 'assistant',
-      text: `Xin chào **${userName}**! Mình là **Trợ lý ReSkin AI**.\nHồ sơ hiện tại của bạn: **${skinSummary}**.\nBạn muốn tìm mỹ phẩm hợp da, kiểm tra xung đột hoạt chất hay hỏi về QR Handshake / Ví Escrow?`,
+      text: `Xin chào **${userName}**! Mình là **Trợ lý ReSkin AI**.\nHồ sơ hiện tại của bạn: **${skinSummary}**.\nBạn muốn tìm mỹ phẩm hợp da, kiểm tra xung đột hoạt chất hay hỏi về bàn giao trực tiếp qua mã QR và Ví bảo chứng?`,
       source: 'domain',
     },
   ]);
@@ -209,8 +209,8 @@ export function AiSkinAssistantDrawer({ userName, skinSummary }: AiSkinAssistant
                   {entry.role === 'assistant' && entry.source && (
                     <p className="mt-1.5 text-[10px] font-semibold text-slate-400">
                       {entry.source === 'gemini'
-                        ? '✦ Gemini Vision/LLM + Dữ liệu thật'
-                        : '⚡ ReSkin Skin-Tech Engine (0ms)'}
+                        ? '✦ Trợ lý ReSkin AI · Dữ liệu trực tiếp'
+                        : 'Trợ lý phân tích dữ liệu ReSkin'}
                     </p>
                   )}
                 </div>
@@ -228,7 +228,7 @@ export function AiSkinAssistantDrawer({ userName, skinSummary }: AiSkinAssistant
                         <div className="min-w-0 flex-1">
                           <p className="flex items-center gap-1 truncate text-xs font-bold text-slate-900">
                             <span className="truncate">
-                              {p.brand} · {p.title}
+                              {p.brand} · {formatProductTitle(p.title)}
                             </span>
                             {p.isVerified && (
                               <BadgeCheck className="size-3.5 shrink-0 text-jade-700" aria-hidden="true" />
@@ -261,7 +261,7 @@ export function AiSkinAssistantDrawer({ userName, skinSummary }: AiSkinAssistant
             {loading && (
               <div className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-500">
                 <LoaderCircle className="size-3.5 animate-spin text-jade-700" aria-hidden="true" />
-                Đang đối chiếu Digital Skin ID & sản phẩm trên sàn…
+                Đang đối chiếu Hồ sơ cơ địa da và sản phẩm trên sàn…
               </div>
             )}
           </div>
@@ -294,7 +294,7 @@ export function AiSkinAssistantDrawer({ userName, skinSummary }: AiSkinAssistant
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Hỏi về hợp da, INCI, voucher FREESHIP12..."
+              placeholder="Hỏi về độ hợp da, thành phần mỹ phẩm, mã ưu đãi..."
               className="rs-input !py-2 text-xs"
             />
             <button
@@ -312,7 +312,7 @@ export function AiSkinAssistantDrawer({ userName, skinSummary }: AiSkinAssistant
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Mở Trợ lý ReSkin AI"
-          className="group flex items-center gap-2 rounded-full bg-gradient-to-r from-forest-900 to-jade-700 px-3.5 py-2.5 text-xs font-extrabold text-white shadow-lg transition hover:-translate-y-0.5 hover:from-forest-800 hover:to-jade-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade-500 focus-visible:ring-offset-2 sm:gap-2.5 sm:py-2 sm:pl-2.5 sm:pr-4 sm:shadow-pop"
+          className="group flex items-center gap-2 rounded-full bg-gradient-to-r from-forest-900 to-jade-700 px-3.5 py-2.5 text-xs font-extrabold text-white shadow-lg hover:from-forest-800 hover:to-jade-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jade-500 focus-visible:ring-offset-2 sm:gap-2.5 sm:py-2 sm:pl-2.5 sm:pr-4 sm:shadow-pop"
         >
           <span className="flex size-6 items-center justify-center rounded-full border border-white/15 bg-white/15 sm:size-8">
             <Sparkles className="size-3.5 text-jade-200 sm:size-4" aria-hidden="true" />

@@ -5,7 +5,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { BatchAuditWorkbench, type ExistingAuditItem } from '@/components/skin-tech/BatchAuditWorkbench';
 import { getCabinetData } from '@/lib/data/cabinet';
 
-export const metadata: Metadata = { title: 'Kiểm toán mỹ phẩm hàng loạt' };
+export const metadata: Metadata = { title: 'Rà soát sản phẩm đang dùng' };
 
 export default async function BatchAuditPage() {
   const cabinet = await getCabinetData();
@@ -19,13 +19,13 @@ export default async function BatchAuditPage() {
   return (
     <div className="animate-fade-up">
       <PageHeader
-        eyebrow="Batch Cosmetic Audit"
-        title="Kiểm toán mỹ phẩm hàng loạt"
-        description="Quét vỏ hộp → gắn nhãn Hợp da / Kích ứng → hệ thống loại trừ chéo Tập B \ Tập A để tìm 1–3 thành phần nghi ngờ cao nhất."
+        eyebrow="Rà soát tủ đồ"
+        title="Rà soát sản phẩm đang dùng"
+        description="Quét vỏ hộp hoặc mã vạch, gắn nhãn Hợp da hay Kích ứng để hệ thống đối chiếu và tìm ra thành phần gây kích ứng cần tránh."
         actions={
           <Link href="/cabinet" className="rs-btn-outline">
             <ArrowLeft className="size-4" aria-hidden="true" />
-            Về Tủ đồ da
+            Về Tủ đồ sản phẩm của bạn
           </Link>
         }
       />

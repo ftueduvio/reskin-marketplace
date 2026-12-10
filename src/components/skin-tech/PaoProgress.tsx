@@ -19,8 +19,8 @@ export function PaoProgress({ status, className }: PaoProgressProps) {
     return (
       <div className={className}>
         <div className="mb-1.5 flex items-center justify-between text-xs">
-          <span className="font-semibold text-slate-500">PAO</span>
-          <span className="text-slate-400">Chưa mở nắp — chưa đếm ngược</span>
+          <span className="font-semibold text-slate-500">Hạn mở nắp</span>
+          <span className="text-slate-400">Chưa mở nắp</span>
         </div>
         <div className="h-2 rounded-full bg-slate-100" />
       </div>
@@ -44,7 +44,7 @@ export function PaoProgress({ status, className }: PaoProgressProps) {
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={status.elapsedPercent}
-        aria-label={`Tiến trình PAO: ${status.remainingLabel}`}
+        aria-label={`Hạn mở nắp: ${status.remainingLabel}`}
       >
         <div
           className={cn(

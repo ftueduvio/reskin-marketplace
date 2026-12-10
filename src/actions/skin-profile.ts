@@ -56,7 +56,11 @@ const cabinetItemSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày mở nắp không hợp lệ.')
     .refine((d) => d <= todayIso(), 'Ngày mở nắp không thể ở tương lai.')
     .nullable(),
-  pao_months: z.number().int('PAO phải là số nguyên.').min(1, 'PAO tối thiểu 1 tháng.').max(60, 'PAO tối đa 60 tháng.'),
+  pao_months: z
+    .number()
+    .int('Hạn sử dụng sau mở nắp phải là số nguyên.')
+    .min(1, 'Hạn sử dụng sau mở nắp tối thiểu 1 tháng.')
+    .max(60, 'Hạn sử dụng sau mở nắp tối đa 60 tháng.'),
 });
 
 const scanInputSchema = z.discriminatedUnion('kind', [
@@ -157,17 +161,17 @@ export async function saveDigitalSkinIdAction(
     return {
       ok: true,
       data: { skinId, persisted: false },
-      message: 'Đã tạo Digital Skin ID (chế độ ngoại tuyến — lưu tạm trên trình duyệt).',
+      message: 'Đã lưu Hồ sơ cơ địa da của bạn.',
     };
   }
 
   const { error } = await admin.from('profiles').update({ digital_skin_id: skinId }).eq('id', userId);
   if (error) {
-    return { ok: false, error: getSupabaseErrorMessage(error, 'Không thể lưu Digital Skin ID. Vui lòng thử lại.') };
+    return { ok: false, error: getSupabaseErrorMessage(error, 'Không thể lưu Hồ sơ cơ địa da. Vui lòng thử lại.') };
   }
 
   revalidateSkinPages();
-  return { ok: true, data: { skinId, persisted: true }, message: 'Đã lưu Digital Skin ID vào hồ sơ của bạn.' };
+  return { ok: true, data: { skinId, persisted: true }, message: 'Đã lưu Hồ sơ cơ địa da vào tài khoản của bạn.' };
 }
 
 // -------------------------------------------------------------------------------------
@@ -278,7 +282,7 @@ async function callGeminiVision(mimeType: string, base64: string): Promise<Scann
   const warningText =
     cleanedInci.length === 0
       ? result.data.warning ||
-        'Không nhìn rõ bảng thành phần INCI trên ảnh (ảnh bị mờ, khuất chữ hoặc chưa chụp mặt sau). Hệ thống không tự suy đoán — vui lòng chụp rõ mặt sau bao bì.'
+        'Không nhìn rõ bảng thành phần trên ảnh. Vui lòng chụp rõ mặt sau bao bì.'
       : undefined;
 
   return {
@@ -322,9 +326,9 @@ export async function scanCosmeticPackagingAction(
       data,
       message:
         data.inci_ingredients.length > 0
-          ? 'Đã trích xuất nguyên văn bảng thành phần INCI. Hãy đối chiếu lại với bao bì trước khi lưu.'
+          ? 'Đã trích xuất bảng thành phần từ ảnh. Hãy đối chiếu lại với bao bì trước khi lưu.'
           : (data.warning ??
-              'Không nhìn rõ bảng thành phần INCI trên ảnh. Vui lòng chụp rõ mặt sau bao bì hoặc nhập tay.'),
+              'Không nhìn rõ bảng thành phần trên ảnh. Vui lòng chụp rõ mặt sau bao bì hoặc nhập thủ công.'),
     };
   } catch (error) {
     return {
@@ -338,7 +342,7 @@ export async function scanCosmeticPackagingAction(
 // 3. Batch Audit: lưu tủ đồ + Cross-Elimination → cập nhật Personal Blacklist
 // -------------------------------------------------------------------------------------
 const batchAuditSchema = z.object({
-  items: z.array(cabinetItemSchema).min(1, 'Hãy thêm ít nhất 1 sản phẩm.').max(20, 'Mỗi lần kiểm toán tối đa 20 sản phẩm.'),
+  items: z.array(cabinetItemSchema).min(1, 'Hãy thêm ít nhất 1 sản phẩm.').max(20, 'Mỗi lần rà soát tối đa 20 sản phẩm.'),
 });
 
 export async function submitBatchAuditAction(input: {
@@ -349,7 +353,7 @@ export async function submitBatchAuditAction(input: {
 
   const missingInci = parsed.data.items.find((item) => item.inci_ingredients.length === 0);
   if (missingInci) {
-    return { ok: false, error: `"${missingInci.product_name}" chưa có thành phần INCI — hãy bổ sung để lọc chất dị ứng chính xác.` };
+    return { ok: false, error: `"${missingInci.product_name}" chưa có bảng thành phần — hãy bổ sung để lọc thành phần gây kích ứng chính xác.` };
   }
 
   const { userId, admin } = await getWriteContext();
@@ -454,7 +458,7 @@ export async function submitBatchAuditAction(input: {
       if (error) throw error;
     }
   } catch (error) {
-    return { ok: false, error: getSupabaseErrorMessage(error, 'Không thể lưu kết quả kiểm toán. Vui lòng thử lại.') };
+    return { ok: false, error: getSupabaseErrorMessage(error, 'Không thể lưu kết quả rà soát. Vui lòng thử lại.') };
   }
 
   revalidateSkinPages();

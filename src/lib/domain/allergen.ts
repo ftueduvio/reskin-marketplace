@@ -125,11 +125,11 @@ export function computeCrossEliminationBlacklist(
     const sources = Array.from(s.sourceProducts);
     const entry = lookupInciEntry(s.displayName);
 
-    const riskSuffix = entry?.vietnameseRisk ? ` (${entry.vietnameseRisk})` : '';
+    const riskSuffix = entry?.vietnameseRisk ? ` — ${entry.vietnameseRisk}.` : '';
     const reasonNote =
       sources.length === 1
-        ? `Xuất hiện trong "${sources[0]}" (kích ứng) và không có trong các sản phẩm hợp da.${riskSuffix}`
-        : `Lặp lại trong ${sources.length} sản phẩm gây kích ứng (${sources.join(', ')}) và không có trong tủ đồ hợp da.${riskSuffix}`;
+        ? `Xuất hiện trong "${sources[0]}" gây kích ứng và không có trong các sản phẩm hợp da.${riskSuffix}`
+        : `Lặp lại trong ${sources.length} sản phẩm gây kích ứng gồm ${sources.join(', ')} và không có trong tủ đồ hợp da.${riskSuffix}`;
 
     return {
       inci_name: s.displayName,

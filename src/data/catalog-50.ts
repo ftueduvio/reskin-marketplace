@@ -943,7 +943,7 @@ export const CATALOG_50: readonly CatalogSeedSpec[] = [
   {
     id: pid(7),
     seller: 'thaovy',
-    title: 'Juicy Lasting Tint (#25 Bare Grape · #CoolTone)',
+    title: 'Juicy Lasting Tint',
     brand: 'Rom&nd',
     category_slug: 'lipstick',
     product_category: 'liquid_lip_cushion',
@@ -995,7 +995,7 @@ export const CATALOG_50: readonly CatalogSeedSpec[] = [
   {
     id: pid(12),
     seller: 'khanhlinh',
-    title: 'Matte Lipstick (#Ruby Woo · #CoolTone)',
+    title: 'Matte Lipstick',
     brand: 'MAC',
     category_slug: 'lipstick',
     product_category: 'bullet_lipstick',
@@ -1021,7 +1021,7 @@ export const CATALOG_50: readonly CatalogSeedSpec[] = [
   {
     id: pid(38),
     seller: 'thaovy',
-    title: 'Velvet Lip Tint (#Taupe · #WarmTone)',
+    title: 'Velvet Lip Tint',
     brand: '3CE',
     category_slug: 'lipstick',
     product_category: 'liquid_lip_cushion',
@@ -1047,7 +1047,7 @@ export const CATALOG_50: readonly CatalogSeedSpec[] = [
   {
     id: pid(39),
     seller: 'khanhlinh',
-    title: 'Air Fit Velvet Tint (#A12 Dashed Brown · #WarmTone)',
+    title: 'Air Fit Velvet Tint',
     brand: 'Black Rouge',
     category_slug: 'lipstick',
     product_category: 'liquid_lip_cushion',
@@ -1073,7 +1073,7 @@ export const CATALOG_50: readonly CatalogSeedSpec[] = [
   {
     id: pid(40),
     seller: 'thaovy',
-    title: 'Addict Lip Glow (#001 Pink · #CoolTone)',
+    title: 'Addict Lip Glow',
     brand: 'Dior',
     category_slug: 'lipstick',
     product_category: 'bullet_lipstick',
@@ -1099,7 +1099,7 @@ export const CATALOG_50: readonly CatalogSeedSpec[] = [
   {
     id: pid(41),
     seller: 'khanhlinh',
-    title: 'The First Velvet Tint (#V6 Firenze Negroni · #WarmTone)',
+    title: 'The First Velvet Tint',
     brand: 'Merzy',
     category_slug: 'lipstick',
     product_category: 'liquid_lip_cushion',
@@ -1125,7 +1125,7 @@ export const CATALOG_50: readonly CatalogSeedSpec[] = [
   {
     id: pid(42),
     seller: 'thaovy',
-    title: 'Rouge Pur Couture (#1966 Rouge Libre · #WarmTone)',
+    title: 'Rouge Pur Couture',
     brand: 'YSL',
     category_slug: 'lipstick',
     product_category: 'bullet_lipstick',
@@ -1151,7 +1151,7 @@ export const CATALOG_50: readonly CatalogSeedSpec[] = [
   {
     id: pid(43),
     seller: 'khanhlinh',
-    title: 'Last Velvet Lip Tint (#25 Final Note · #NeutralTone)',
+    title: 'Last Velvet Lip Tint',
     brand: 'Bbia',
     category_slug: 'lipstick',
     product_category: 'liquid_lip_cushion',
@@ -1181,7 +1181,7 @@ export const CATALOG_50: readonly CatalogSeedSpec[] = [
   {
     id: pid(11),
     seller: 'thaovy',
-    title: 'Kill Cover Mesh Glow Cushion (#03 Linen · #WarmTone)',
+    title: 'Kill Cover Mesh Glow Cushion',
     brand: 'CLIO',
     category_slug: 'cushion',
     product_category: 'liquid_lip_cushion',
@@ -1207,7 +1207,7 @@ export const CATALOG_50: readonly CatalogSeedSpec[] = [
   {
     id: pid(44),
     seller: 'khanhlinh',
-    title: 'Neo Cushion Matte (#21C Cool Beige · #CoolTone)',
+    title: 'Neo Cushion Matte',
     brand: 'Laneige',
     category_slug: 'cushion',
     product_category: 'liquid_lip_cushion',
@@ -1233,7 +1233,7 @@ export const CATALOG_50: readonly CatalogSeedSpec[] = [
   {
     id: pid(45),
     seller: 'thaovy',
-    title: 'Magic Snow Cushion 3.0 (#21 Light Beige · #NeutralTone)',
+    title: 'Magic Snow Cushion 3.0',
     brand: 'Aprilskin',
     category_slug: 'cushion',
     product_category: 'liquid_lip_cushion',
@@ -1259,7 +1259,7 @@ export const CATALOG_50: readonly CatalogSeedSpec[] = [
   {
     id: pid(46),
     seller: 'khanhlinh',
-    title: 'Pro Tailor Be Velvet Cover Cushion (#21 Ivory · #NeutralTone)',
+    title: 'Pro Tailor Be Velvet Cover Cushion',
     brand: 'Espoir',
     category_slug: 'cushion',
     product_category: 'liquid_lip_cushion',
@@ -1285,7 +1285,7 @@ export const CATALOG_50: readonly CatalogSeedSpec[] = [
   {
     id: pid(47),
     seller: 'thaovy',
-    title: 'M Magic Cushion Cover Lasting (#23 Natural Beige · #WarmTone)',
+    title: 'M Magic Cushion Cover Lasting',
     brand: 'Missha',
     category_slug: 'cushion',
     product_category: 'liquid_lip_cushion',
@@ -1311,7 +1311,7 @@ export const CATALOG_50: readonly CatalogSeedSpec[] = [
   {
     id: pid(48),
     seller: 'khanhlinh',
-    title: 'Le Cushion Encre de Peau (#B10 Porcelain · #CoolTone)',
+    title: 'Le Cushion Encre de Peau',
     brand: 'YSL',
     category_slug: 'cushion',
     product_category: 'liquid_lip_cushion',
@@ -1337,7 +1337,7 @@ export const CATALOG_50: readonly CatalogSeedSpec[] = [
   {
     id: pid(49),
     seller: 'thaovy',
-    title: 'Black Cushion SPF 34 PA++ (#21N1 Vanilla · #NeutralTone)',
+    title: 'Black Cushion SPF 34 PA++',
     brand: 'HERA',
     category_slug: 'cushion',
     product_category: 'liquid_lip_cushion',
@@ -1363,7 +1363,7 @@ export const CATALOG_50: readonly CatalogSeedSpec[] = [
   {
     id: pid(50),
     seller: 'khanhlinh',
-    title: 'Bare Water Cushion (#02 Pure 21 · #CoolTone)',
+    title: 'Bare Water Cushion',
     brand: 'Rom&nd',
     category_slug: 'cushion',
     product_category: 'liquid_lip_cushion',

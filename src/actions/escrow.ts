@@ -427,7 +427,7 @@ export async function acceptSmartOfferAction(
 // -------------------------------------------------------------------------------------
 const qrSchema = z.object({
   orderId: z.string().uuid('Mã đơn hàng không hợp lệ.'),
-  token: z.string().trim().min(4, 'Vui lòng nhập mã xác nhận QR Handshake.'),
+  token: z.string().trim().min(4, 'Vui lòng nhập mã xác nhận bàn giao qua mã QR.'),
 });
 
 export async function verifyQrHandshakeAction(
@@ -450,7 +450,7 @@ export async function verifyQrHandshakeAction(
 
       if (!orderRow) return { ok: false, error: 'Không tìm thấy đơn hàng.' };
       if (orderRow.seller_id !== user.id && !user.role.includes('arbiter')) {
-        return { ok: false, error: 'Chỉ người bán mới xác nhận quét mã QR Handshake.' };
+        return { ok: false, error: 'Chỉ người bán mới xác nhận quét mã bàn giao trực tiếp.' };
       }
 
       const fullToken = orderRow.qr_handshake_token ?? '';
@@ -466,7 +466,7 @@ export async function verifyQrHandshakeAction(
         p_token: matchedToken,
       });
       if (error || !data) {
-        return { ok: false, error: getSupabaseErrorMessage(error, 'Mã QR Handshake không đúng.') };
+        return { ok: false, error: getSupabaseErrorMessage(error, 'Mã xác nhận bàn giao không đúng.') };
       }
       revalidateEscrowPaths(data.product_id);
       return {
@@ -483,7 +483,7 @@ export async function verifyQrHandshakeAction(
   const order = store.orders.find((o) => o.id === parsed.data.orderId);
   if (!order) return { ok: false, error: 'Không tìm thấy đơn hàng.' };
   if (order.status !== 'meetup_scheduled') {
-    return { ok: false, error: 'Đơn không ở trạng thái chờ bàn giao QR Handshake.' };
+    return { ok: false, error: 'Đơn không ở trạng thái chờ bàn giao trực tiếp qua mã QR.' };
   }
   if (order.seller_id !== user.id && user.role !== 'arbiter') {
     return { ok: false, error: 'Hãy chuyển vai sang Người bán trên Navbar để nhập mã QR và nhận tiền.' };

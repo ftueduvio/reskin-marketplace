@@ -7,7 +7,7 @@ import { EscrowCheckoutView } from '@/components/escrow/EscrowCheckoutView';
 import { getCheckoutContext } from '@/lib/data/orders';
 import { getSimulatedReferenceDateIso } from '@/lib/simulation-state';
 
-export const metadata: Metadata = { title: 'Thanh toán bảo chứng Escrow' };
+export const metadata: Metadata = { title: 'Thanh toán bảo chứng' };
 
 interface CheckoutPageProps {
   readonly params: Promise<{ id: string }>;
@@ -27,9 +27,9 @@ export default async function CheckoutPage({ params }: CheckoutPageProps) {
   return (
     <div className="animate-fade-up">
       <PageHeader
-        eyebrow="Thanh toán bảo chứng · Màn 07"
-        title="Xác nhận & Khóa tiền Ví Escrow"
-        description="Chọn gặp trực tiếp QR Handshake 0đ ship tại ĐH FTU hoặc giao hàng liên kết 16.000đ có 24 giờ thẩm định."
+        eyebrow="Thanh toán bảo chứng"
+        title="Xác nhận & Khóa tiền Ví bảo chứng"
+        description="Chọn bàn giao trực tiếp qua mã QR miễn phí vận chuyển tại ĐH FTU hoặc giao hàng liên kết 16.000đ có 24 giờ kiểm tra hàng."
         actions={
           <Link href={`/products/${ctx.product.id}`} className="rs-btn-outline">
             <ArrowLeft className="size-4" aria-hidden="true" />
@@ -41,8 +41,6 @@ export default async function CheckoutPage({ params }: CheckoutPageProps) {
       <EscrowCheckoutView
         product={ctx.product}
         buyerId={ctx.buyerId}
-        buyerName={ctx.buyerName}
-        buyerEmail={ctx.buyerEmail}
         initialWalletBalance={ctx.walletBalance}
         initialEscrowHeld={ctx.escrowHeldBalance}
         voucherBannedUntil={ctx.voucherBannedUntil}

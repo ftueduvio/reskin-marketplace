@@ -1,21 +1,13 @@
 'use client';
 
-import { useEffect, useMemo, useState, useTransition } from 'react';
+import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
 import {
-  AlertTriangle,
-  BadgeCheck,
-  Check,
   ChevronDown,
   Filter,
   GitCompareArrows,
-  Heart,
-  HelpCircle,
-  MapPin,
   Plus,
   RotateCcw,
-  ShieldCheck,
-  Sparkles,
   X,
 } from 'lucide-react';
 import type { CategorySlug, DigitalSkinId, VolumeTier } from '@/types/database';
@@ -25,19 +17,18 @@ import {
   detectRoutineConflicts,
   type RoutineCabinetItemInput,
 } from '@/lib/domain/conflict';
-import { calculatePaoStatus, type PaoTier } from '@/lib/domain/pao';
+import { calculatePaoStatus } from '@/lib/domain/pao';
 import { toggleSavedProductAction } from '@/actions/marketplace';
 import {
   CAMPUS_AREA_OPTIONS,
   CATEGORY_LABELS,
-  MARKETPLACE_FAQS,
   VOLUME_TIER_LABELS,
   VOLUME_TIER_SHORT,
 } from '@/lib/marketplace-constants';
 import { getQuizFlowState, type QuizFlowState } from '@/lib/skin-quiz-storage';
-import { cn, formatVnd } from '@/lib/utils';
-import { CompatibilityRing } from './CompatibilityRing';
+import { cn, formatProductTitle, formatVnd } from '@/lib/utils';
 import { MAX_COMPARE_ITEMS, useCompare } from './CompareContext';
+import { MarketplaceProductCard } from './MarketplaceProductCard';
 import { ProductThumbnail } from './ProductThumbnail';
 
 export interface ScoredMarketplaceItem {
@@ -91,7 +82,7 @@ function buildEffectiveRoutineItems(
     if (bySlot[slot].length > 0) {
       synthetic.push({
         id: `skin-id-actives-${slot}`,
-        product_name: 'Routine đang dùng (Digital Skin ID)',
+        product_name: 'Quy trình đang dùng theo Hồ sơ cơ địa da',
         inci_ingredients: bySlot[slot],
         reaction_status: 'safe',
         usage_slot: slot,
@@ -119,13 +110,6 @@ function isUserPostedProduct(productId: string): boolean {
   return !productId.startsWith(SEED_PRODUCT_ID_PREFIX);
 }
 
-const PAO_BAR_COLOR: Record<PaoTier, string> = {
-  green: 'bg-emerald-500',
-  yellow: 'bg-amber-400',
-  red: 'bg-rose-500',
-  expired: 'bg-slate-600',
-};
-
 export function ExploreMarketplace({
   initialItems,
   initialSavedIds,
@@ -142,7 +126,6 @@ export function ExploreMarketplace({
   const [onlyHighMatch, setOnlyHighMatch] = useState(false);
   const [sortBy, setSortBy] = useState<SortKey>('match');
   const [query, setQuery] = useState(initialQuery);
-  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [quizFlowState, setQuizFlowState] = useState<QuizFlowState>('skipped');
 
@@ -193,10 +176,45 @@ export function ExploreMarketplace({
 
   const hasActiveFilters = activeFilterCount > 0 || query.trim().length > 0;
 
+  const savedSet = useMemo(() => new Set(savedIds), [savedIds]);
+
+  // Tính sẵn PAO, xung đột hoạt chất, tiêu đề sạch và chuỗi tìm kiếm 1 lần trong useMemo
+  const preparedItems = useMemo(
+    () =>
+      initialItems.map(({ product, compatibility }) => {
+        const cleanTitle = formatProductTitle(product.title);
+        const pao = calculatePaoStatus(
+          product.is_opened ? product.opened_at : null,
+          product.pao_months,
+          product.expiry_date,
+          referenceDate
+        );
+        const routineConflicts = detectRoutineConflicts(
+          {
+            title: product.title,
+            category_slug: product.category_slug,
+            inci_ingredients: product.inci_ingredients,
+          },
+          effectiveRoutineItems
+        );
+        const searchHaystack = `${product.brand} ${cleanTitle} ${product.title} ${product.inci_ingredients.join(' ')} ${product.meetup_area}`.toLowerCase();
+        return {
+          product,
+          cleanTitle,
+          compatibility,
+          pao,
+          topConflict: routineConflicts[0] ?? null,
+          isUserPost: isUserPostedProduct(product.id),
+          searchHaystack,
+        };
+      }),
+    [initialItems, effectiveRoutineItems, referenceDate]
+  );
+
   const filteredItems = useMemo(() => {
     const q = query.trim().toLowerCase();
 
-    const list = initialItems.filter(({ product, compatibility }) => {
+    const list = preparedItems.filter(({ product, compatibility, searchHaystack }) => {
       if (area !== 'Tất cả' && product.meetup_area !== area) return false;
       if (selectedCategories.length > 0 && !selectedCategories.includes(product.category_slug)) {
         return false;
@@ -207,11 +225,7 @@ export function ExploreMarketplace({
       if (maxBudget < 500_000 && product.price > maxBudget) return false;
       if (onlyVerified && !product.is_verified) return false;
       if (onlyHighMatch && compatibility.score < 90) return false;
-
-      if (q) {
-        const hay = `${product.brand} ${product.title} ${product.inci_ingredients.join(' ')} ${product.meetup_area}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
+      if (q && !searchHaystack.includes(q)) return false;
       return true;
     });
 
@@ -226,13 +240,10 @@ export function ExploreMarketplace({
           return new Date(b.product.created_at).getTime() - new Date(a.product.created_at).getTime();
         case 'match':
         default: {
-          // Ưu tiên hiển thị ngay sản phẩm thành viên vừa đăng bán lên đầu danh sách (vẫn giữ điểm hợp da thật)
-          const aUserPost = isUserPostedProduct(a.product.id);
-          const bUserPost = isUserPostedProduct(b.product.id);
-          if (aUserPost !== bUserPost) {
-            return aUserPost ? -1 : 1;
+          if (a.isUserPost !== b.isUserPost) {
+            return a.isUserPost ? -1 : 1;
           }
-          if (aUserPost && bUserPost) {
+          if (a.isUserPost && b.isUserPost) {
             return new Date(b.product.created_at).getTime() - new Date(a.product.created_at).getTime();
           }
           if (b.compatibility.score !== a.compatibility.score) {
@@ -248,7 +259,7 @@ export function ExploreMarketplace({
 
     return sorted;
   }, [
-    initialItems,
+    preparedItems,
     area,
     selectedCategories,
     selectedVolumes,
@@ -259,10 +270,9 @@ export function ExploreMarketplace({
     sortBy,
   ]);
 
-  const handleToggleSave = (productId: string) => {
-    const currentlySaved = savedIds.includes(productId);
+  const handleToggleSave = useCallback((productId: string) => {
     setSavedIds((prev) =>
-      currentlySaved ? prev.filter((id) => id !== productId) : [productId, ...prev]
+      prev.includes(productId) ? prev.filter((id) => id !== productId) : [productId, ...prev]
     );
     startSaveTransition(async () => {
       const res = await toggleSavedProductAction(productId);
@@ -270,14 +280,14 @@ export function ExploreMarketplace({
         setSavedIds(res.data.savedIds);
       }
     });
-  };
+  }, []);
 
   const showSkippedBanner = digitalSkinId === null || (quizFlowState === 'skipped' && digitalSkinId === null);
 
   return (
     <div className="space-y-5">
-      {/* Thanh thông báo khi đã bấm "Bỏ qua" hoặc tóm tắt Digital Skin ID khi đã hoàn tất */}
-      {showSkippedBanner ? (
+      {/* Thanh nhắc khảo sát da khi người dùng chưa hoàn tất khảo sát */}
+      {showSkippedBanner && (
         <div className="flex flex-col gap-3 rounded-2xl border border-jade-100 bg-gradient-to-r from-jade-50 to-forest-50 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-5">
           <p className="w-full text-sm leading-relaxed text-forest-900 sm:min-w-0 sm:flex-1">
             <span className="font-bold text-forest-900">Bạn chưa khảo sát da</span>
@@ -289,28 +299,6 @@ export function ExploreMarketplace({
           >
             Khảo sát da
           </Link>
-        </div>
-      ) : (
-        <div className="rs-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-3.5">
-          <div className="flex w-full items-start gap-3 sm:min-w-0 sm:flex-1 sm:items-center">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-jade-50 text-jade-700 ring-1 ring-jade-100">
-              <Sparkles className="size-[18px]" aria-hidden="true" />
-            </span>
-            <p className="w-full text-sm leading-relaxed font-medium text-slate-700">
-              Các loại sản phẩm trên trang web hiện đang được cá nhân hoá theo da mặt của bạn!
-            </p>
-          </div>
-          <div className="grid w-full shrink-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
-            <Link href="/cabinet" className="rs-btn-outline rs-btn-sm justify-center">
-              Tủ đồ da
-            </Link>
-            <Link
-              href="/skin-quiz"
-              className="rs-btn-ghost rs-btn-sm justify-center border border-slate-200/80 text-jade-700 sm:border-transparent"
-            >
-              Cập nhật Quiz
-            </Link>
-          </div>
         </div>
       )}
 
@@ -490,8 +478,8 @@ export function ExploreMarketplace({
           <div className="space-y-3 border-t border-slate-100 pt-4">
             <label className="flex cursor-pointer items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-bold text-slate-800">Chỉ hiện Tích Xanh 3 điểm</p>
-                <p className="text-[11px] text-slate-400">Có ảnh soi flash, bill Mall & mã lô</p>
+                <p className="text-xs font-bold text-slate-800">Chỉ hiện 3 mức an toàn</p>
+                <p className="text-[11px] text-slate-400">Có ảnh kiểm chứng, hóa đơn chính hãng và mã lô sản xuất</p>
               </div>
               <button
                 type="button"
@@ -515,7 +503,7 @@ export function ExploreMarketplace({
             <label className="flex cursor-pointer items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-bold text-slate-800">Chỉ hiện Hợp da 90%+</p>
-                <p className="text-[11px] text-slate-400">An toàn tuyệt đối theo Skin ID</p>
+                <p className="text-[11px] text-slate-400">An toàn theo Hồ sơ cơ địa da</p>
               </div>
               <button
                 type="button"
@@ -648,7 +636,7 @@ export function ExploreMarketplace({
                     onClick={() => setOnlyVerified(false)}
                     className="rs-chip border-jade-200 bg-jade-50 text-jade-800"
                   >
-                    Tích Xanh 3 điểm
+                    3 mức an toàn
                     <X className="size-3" aria-hidden="true" />
                   </button>
                 )}
@@ -671,252 +659,40 @@ export function ExploreMarketplace({
             <div className="rs-card-pad flex flex-col items-center gap-3 py-14 text-center">
               <p className="text-base font-extrabold text-slate-900">Không tìm thấy sản phẩm phù hợp</p>
               <p className="max-w-md text-sm text-slate-500">
-                Thử nới lỏng ngân sách, bỏ bớt bộ lọc hoặc tạo Watchlist săn hàng để ReSkin tự báo khi có người đăng.
+                Thử nới lỏng ngân sách, bỏ bớt bộ lọc hoặc đặt thông báo săn hàng để ReSkin tự báo khi có người đăng.
               </p>
               <div className="flex flex-wrap justify-center gap-2">
                 <button type="button" onClick={resetFilters} className="rs-btn-outline">
                   Đặt lại bộ lọc
                 </button>
                 <Link href="/saved?tab=watchlist" className="rs-btn-primary">
-                  Đặt Watchlist săn hàng
+                  Đặt thông báo săn hàng
                 </Link>
               </div>
             </div>
           ) : (
             <ul className="space-y-3.5">
-              {filteredItems.map(({ product, compatibility }, index) => {
-                const pao = calculatePaoStatus(
-                  product.is_opened ? product.opened_at : null,
-                  product.pao_months,
-                  product.expiry_date,
-                  referenceDate
-                );
-                const routineConflicts = detectRoutineConflicts(
-                  {
-                    title: product.title,
-                    category_slug: product.category_slug,
-                    inci_ingredients: product.inci_ingredients,
-                  },
-                  effectiveRoutineItems
-                );
-                const topConflict = routineConflicts[0] ?? null;
-                const saved = savedIds.includes(product.id);
-                const compared = isInCompare(product.id);
-                const isTopMatch = sortBy === 'match' && index === 0 && compatibility.score >= 90;
-                const discountPct =
-                  product.original_price && product.original_price > product.price
-                    ? Math.round((1 - product.price / product.original_price) * 100)
-                    : null;
-
-                return (
-                  <li
-                    key={product.id}
-                    className={cn(
-                      'group rs-card relative overflow-hidden p-4 transition hover:border-slate-300 sm:p-5',
-                      isTopMatch && 'border-jade-600/50 ring-1 ring-jade-600/20'
-                    )}
-                  >
-                    {isTopMatch && (
-                      <div className="mb-3 flex items-center justify-between border-b border-jade-100 pb-2">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-jade-800">
-                          <span className="rounded-md bg-jade-700 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
-                            #1
-                          </span>
-                          Top Match · Hợp da nhất với bạn
-                        </span>
-                        <span className="text-[11px] text-slate-400">Đối chiếu tức thì từ Digital Skin ID</span>
-                      </div>
-                    )}
-
-                    <div className="flex flex-col gap-4 sm:flex-row">
-                      {/* Ảnh sản phẩm */}
-                      <Link
-                        href={`/products/${product.id}`}
-                        className="relative block h-44 w-full shrink-0 sm:size-32"
-                      >
-                        <ProductThumbnail
-                          src={product.cover_photo_url}
-                          alt={product.title}
-                          brand={product.brand}
-                          categorySlug={product.category_slug}
-                          productCategory={product.product_category}
-                          className="h-full w-full rounded-xl border border-slate-200/70"
-                        />
-                        {product.is_verified && (
-                          <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-forest-900/90 px-2 py-0.5 text-[10px] font-bold text-white shadow-xs backdrop-blur-xs">
-                            <BadgeCheck className="size-3 text-jade-100" aria-hidden="true" />
-                            Tích Xanh
-                          </span>
-                        )}
-                      </Link>
-
-                      {/* Thông tin chính */}
-                      <div className="min-w-0 flex-1 space-y-2.5">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-slate-400">
-                              <span className="uppercase tracking-wider text-jade-700">{product.brand}</span>
-                              {isUserPostedProduct(product.id) && (
-                                <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-800">
-                                  Mới đăng
-                                </span>
-                              )}
-                              <span>·</span>
-                              <span>{CATEGORY_LABELS[product.category_slug]}</span>
-                              <span>·</span>
-                              <span className="inline-flex items-center gap-0.5 text-slate-500">
-                                <MapPin className="size-3" aria-hidden="true" />
-                                {product.meetup_area}
-                              </span>
-                            </div>
-                            <Link
-                              href={`/products/${product.id}`}
-                              className="mt-0.5 block text-base font-extrabold leading-snug text-slate-900 transition group-hover:text-forest-900"
-                            >
-                              {product.title}
-                            </Link>
-                          </div>
-
-                          {/* Nút tim Lưu nhanh */}
-                          <button
-                            type="button"
-                            onClick={() => handleToggleSave(product.id)}
-                            aria-label={saved ? 'Bỏ lưu sản phẩm' : 'Lưu sản phẩm'}
-                            className={cn(
-                              'flex size-9 shrink-0 items-center justify-center rounded-xl border transition',
-                              saved
-                                ? 'border-rose-200 bg-rose-50 text-rose-600'
-                                : 'border-slate-200 bg-white text-slate-400 hover:border-slate-300 hover:text-rose-500'
-                            )}
-                          >
-                            <Heart className={cn('size-4', saved && 'fill-current')} aria-hidden="true" />
-                          </button>
-                        </div>
-
-                        {/* Metadata dung tích + Tích Xanh 3 điểm + PAO gọn */}
-                        <div className="flex flex-wrap items-center gap-2 text-xs">
-                          <span className="rs-chip border-slate-200 bg-slate-50 font-semibold text-slate-700 tabular-nums">
-                            {VOLUME_TIER_SHORT[product.volume_tier]} · {product.remaining_capacity_ml}/
-                            {product.total_capacity_ml} ml
-                          </span>
-                          {product.undertone !== 'None' && (
-                            <span className="rs-chip border-violet-200 bg-violet-50 text-violet-700">
-                              #{product.undertone}Tone
-                            </span>
-                          )}
-                          {product.is_verified && (
-                            <span className="rs-chip border-jade-200 bg-jade-50 text-jade-800">
-                              <ShieldCheck className="size-3" aria-hidden="true" />
-                              Tích Xanh 3 Điểm
-                            </span>
-                          )}
-                          {pao.isOpened && (
-                            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600">
-                              <span className="h-1.5 w-10 overflow-hidden rounded-full bg-slate-100">
-                                <span
-                                  className={cn('block h-full rounded-full', PAO_BAR_COLOR[pao.tier])}
-                                  style={{ width: `${Math.max(8, pao.elapsedPercent)}%` }}
-                                />
-                              </span>
-                              <span className="tabular-nums">PAO {pao.remainingLabel}</span>
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Dòng "Vì sao hợp da bạn" chuẩn Trynest + cảnh báo xung đột hoạt chất tức thì */}
-                        <div
-                          className={cn(
-                            'rounded-xl border px-3 py-2 text-xs leading-relaxed',
-                            compatibility.tier === 'green'
-                              ? 'border-jade-100 bg-jade-50/50 text-forest-900'
-                              : compatibility.tier === 'yellow'
-                                ? 'border-amber-200/80 bg-amber-50/60 text-amber-900'
-                                : 'border-rose-200/80 bg-rose-50/60 text-rose-900'
-                          )}
-                        >
-                          <span className="font-bold">Vì sao hợp da bạn: </span>
-                          {compatibility.whyThisFitsYou}
-                        </div>
-                        {topConflict && (
-                          <div
-                            className={cn(
-                              'flex items-start gap-2 rounded-xl border px-3 py-2 text-xs leading-relaxed',
-                              topConflict.severity === 'high'
-                                ? 'border-rose-200 bg-rose-50/80 text-rose-800'
-                                : 'border-amber-200 bg-amber-50/80 text-amber-900'
-                            )}
-                          >
-                            <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-                            <span>
-                              <span className="font-bold">{topConflict.title}: </span>
-                              {topConflict.recommendation}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Cột phải trong thẻ: Điểm Skin Match + Giá + Nút hành động */}
-                      <div className="flex shrink-0 flex-row items-center justify-between gap-3 border-t border-slate-100 pt-3 sm:w-[172px] sm:flex-col sm:items-end sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
-                        <CompatibilityRing
-                          score={compatibility.score}
-                          tier={compatibility.tier}
-                          compact
-                        />
-
-                        <div className="text-right">
-                          <p className="text-lg font-extrabold tabular-nums text-forest-900">
-                            {formatVnd(product.price)}
-                          </p>
-                          {product.original_price && (
-                            <p className="text-xs tabular-nums text-slate-400">
-                              <span className="line-through">{formatVnd(product.original_price)}</span>
-                              {discountPct ? (
-                                <span className="ml-1 font-bold text-jade-700">-{discountPct}%</span>
-                              ) : null}
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="flex w-full items-center gap-1.5 sm:flex-col">
-                          <Link
-                            href={`/products/${product.id}`}
-                            className="rs-btn-primary rs-btn-sm flex-1 sm:w-full"
-                          >
-                            Xem chi tiết
-                          </Link>
-                          <button
-                            type="button"
-                            onClick={() => toggleCompare(product.id)}
-                            className={cn(
-                              'rs-btn-sm flex-1 rounded-xl border font-semibold transition sm:w-full',
-                              compared
-                                ? 'border-jade-200 bg-jade-50 text-jade-800'
-                                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                            )}
-                          >
-                            {compared ? (
-                              <>
-                                <Check className="size-3.5" aria-hidden="true" />
-                                Đã chọn so sánh
-                              </>
-                            ) : (
-                              <>
-                                <Plus className="size-3.5" aria-hidden="true" />
-                                So sánh
-                              </>
-                            )}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
+              {filteredItems.map((entry, index) => (
+                <MarketplaceProductCard
+                  key={entry.product.id}
+                  product={entry.product}
+                  cleanTitle={entry.cleanTitle}
+                  compatibility={entry.compatibility}
+                  pao={entry.pao}
+                  topConflict={entry.topConflict}
+                  isUserPost={entry.isUserPost}
+                  isTopMatch={sortBy === 'match' && index === 0 && entry.compatibility.score >= 90}
+                  saved={savedSet.has(entry.product.id)}
+                  compared={isInCompare(entry.product.id)}
+                  onToggleSave={handleToggleSave}
+                  onToggleCompare={toggleCompare}
+                />
+              ))}
             </ul>
           )}
         </section>
 
-        {/* ================= CỘT PHẢI: KHAY SO SÁNH TÓM TẮT + FAQ (cuộn độc lập) ================= */}
+        {/* ================= CỘT PHẢI: KHAY SO SÁNH TÓM TẮT (cuộn độc lập) ================= */}
         <aside className="max-h-none space-y-4 overflow-visible overscroll-contain lg:sticky lg:top-[128px] lg:max-h-[calc(100vh-144px)] lg:overflow-y-auto lg:pb-28 lg:pr-1.5 reskin-sidebar-scroll">
           {/* Thẻ tóm tắt Khay so sánh (Trynest top-right panel) */}
           <section className="rs-card-pad" aria-label="Tóm tắt khay so sánh">
@@ -941,7 +717,7 @@ export function ExploreMarketplace({
 
             {compareItems.length === 0 ? (
               <p className="mt-2.5 text-xs leading-relaxed text-slate-500">
-                Bấm <span className="font-semibold text-slate-700">“+ So sánh”</span> trên thẻ sản phẩm để đối chiếu độ hợp da, dung tích PAO và chứng từ cạnh nhau.
+                Bấm <span className="font-semibold text-slate-700">“+ So sánh”</span> trên thẻ sản phẩm để đối chiếu độ hợp da, dung tích, hạn mở nắp và chứng từ cạnh nhau.
               </p>
             ) : (
               <div className="mt-3 grid grid-cols-3 gap-2">
@@ -953,21 +729,21 @@ export function ExploreMarketplace({
                     <button
                       type="button"
                       onClick={() => removeFromCompare(item.id)}
-                      aria-label={`Bỏ ${item.title}`}
+                      aria-label={`Bỏ ${formatProductTitle(item.title)}`}
                       className="absolute right-1 top-1 rounded-full bg-white p-0.5 text-slate-400 shadow-xs hover:text-rose-600"
                     >
                       <X className="size-3" aria-hidden="true" />
                     </button>
                     <ProductThumbnail
                       src={item.cover_photo_url}
-                      alt={item.title}
+                      alt={formatProductTitle(item.title)}
                       brand={item.brand}
                       categorySlug={item.category_slug}
                       productCategory={item.product_category}
                       className="mx-auto mb-1.5 size-12 rounded-lg"
                     />
                     <p className="line-clamp-2 text-[10px] font-bold leading-tight text-slate-800">
-                      {item.title}
+                      {formatProductTitle(item.title)}
                     </p>
                   </div>
                 ))}
@@ -1000,41 +776,6 @@ export function ExploreMarketplace({
                   <Plus className="size-3.5" aria-hidden="true" />
                 </button>
               )}
-            </div>
-          </section>
-
-          {/* Câu hỏi thường gặp (Accordion Wireframe 01) */}
-          <section className="rs-card-pad" aria-label="Câu hỏi thường gặp">
-            <h2 className="mb-3 flex items-center gap-2 text-sm font-extrabold text-slate-900">
-              <HelpCircle className="size-4 text-jade-700" aria-hidden="true" />
-              Câu hỏi thường gặp
-            </h2>
-            <div className="divide-y divide-slate-100">
-              {MARKETPLACE_FAQS.map((faq, idx) => {
-                const open = openFaqIndex === idx;
-                return (
-                  <div key={faq.q} className="py-2.5 first:pt-0 last:pb-0">
-                    <button
-                      type="button"
-                      onClick={() => setOpenFaqIndex(open ? null : idx)}
-                      aria-expanded={open}
-                      className="flex w-full items-start justify-between gap-2 text-left text-xs font-bold leading-snug text-slate-800 transition hover:text-forest-900"
-                    >
-                      <span>{faq.q}</span>
-                      <ChevronDown
-                        className={cn(
-                          'mt-0.5 size-4 shrink-0 text-slate-400 transition',
-                          open && 'rotate-180 text-jade-700'
-                        )}
-                        aria-hidden="true"
-                      />
-                    </button>
-                    {open && (
-                      <p className="mt-2 text-xs leading-relaxed text-slate-500">{faq.a}</p>
-                    )}
-                  </div>
-                );
-              })}
             </div>
           </section>
         </aside>

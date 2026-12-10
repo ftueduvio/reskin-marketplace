@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import type { CategorySlug, ProductCategory } from '@/types/database';
 import { cn } from '@/lib/utils';
 
@@ -86,7 +86,7 @@ function CosmeticIllustration({
 /**
  * Ảnh sản phẩm mỹ phẩm có fallback SVG minh họa chai/tuýp/thỏi sắc nét nếu ảnh ngoài chưa tải được.
  */
-export function ProductThumbnail({
+export const ProductThumbnail = memo(function ProductThumbnail({
   src,
   alt,
   brand,
@@ -105,8 +105,9 @@ export function ProductThumbnail({
           src={src ?? ''}
           alt={alt}
           loading="lazy"
+          decoding="async"
           onError={() => setFailed(true)}
-          className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+          className="h-full w-full object-cover transition-transform duration-300 will-change-transform group-hover:scale-[1.03]"
         />
       ) : (
         <CosmeticIllustration
@@ -117,4 +118,4 @@ export function ProductThumbnail({
       )}
     </div>
   );
-}
+});

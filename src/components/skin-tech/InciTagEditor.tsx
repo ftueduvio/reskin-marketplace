@@ -86,7 +86,7 @@ export function InciTagEditor({ value, onChange, disabled, id, max = 80 }: InciT
           }
         }}
         onBlur={() => commit(draft)}
-        placeholder={value.length === 0 ? 'Nhập thành phần INCI rồi nhấn Enter hoặc dấu phẩy…' : 'Thêm…'}
+        placeholder={value.length === 0 ? 'Nhập thành phần mỹ phẩm rồi nhấn Enter hoặc dấu phẩy…' : 'Thêm thành phần…'}
         className="min-w-[160px] flex-1 border-0 bg-transparent px-1.5 py-1 text-sm text-slate-900 outline-none placeholder:text-slate-400"
       />
     </div>

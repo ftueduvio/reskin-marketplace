@@ -5,7 +5,7 @@
   "description": "ReSkin — Sàn giao dịch mỹ phẩm pass mô phỏng (Next.js App Router + Supabase)",
   "type": "module",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --turbo",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",

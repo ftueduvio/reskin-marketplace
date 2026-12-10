@@ -329,9 +329,9 @@ export function BarcodeScannerModal({ open, onClose, onDecoded }: BarcodeScanner
               <ScanBarcode className="size-5 text-jade-100" aria-hidden="true" />
             </span>
             <div>
-              <h2 className="text-sm font-extrabold leading-tight">Quét mã vạch / QR</h2>
+              <h2 className="text-sm font-extrabold leading-tight">Quét mã QR / Mã vạch sản phẩm</h2>
               <p className="text-[11px] text-jade-100">
-                Hỗ trợ EAN-13, UPC-A, CODE-128 & QR chính hãng
+                Đưa mã QR hoặc mã vạch trên bao bì vào khung để tra cứu nhanh
               </p>
             </div>
           </div>
@@ -435,7 +435,7 @@ export function BarcodeScannerModal({ open, onClose, onDecoded }: BarcodeScanner
               className="rs-btn-outline rs-btn-sm flex-1"
             >
               <ImageUp className="size-4 text-jade-700" aria-hidden="true" />
-              Tải ảnh chụp mã vạch lên
+              Tải ảnh mã QR / mã vạch lên
             </button>
             <input
               ref={fileInputRef}
@@ -454,10 +454,8 @@ export function BarcodeScannerModal({ open, onClose, onDecoded }: BarcodeScanner
           <p className="flex items-start gap-2 rounded-xl bg-slate-50 px-3 py-2 text-[11px] leading-relaxed text-slate-500">
             <Camera className="mt-0.5 size-3.5 shrink-0 text-jade-700" aria-hidden="true" />
             <span>
-              Chai tròn bóng khó bắt nét trực tiếp? Chụp ảnh mã vạch rõ nét rồi chọn{' '}
-              <strong className="text-slate-700">“Tải ảnh chụp mã vạch lên”</strong>. Dữ liệu chỉ
-              lấy từ kho quốc tế <strong className="text-slate-700">Open Beauty Facts</strong>,
-              không tự suy đoán thành phần.
+              Chai tròn bóng khó bắt nét trực tiếp? Chụp ảnh mã QR hoặc mã vạch rõ nét rồi chọn{' '}
+              <strong className="text-slate-700">“Tải ảnh mã QR / mã vạch lên”</strong> để hệ thống tự động điền thông tin sản phẩm.
             </span>
           </p>
         </div>

@@ -89,7 +89,7 @@
 }
 
 @utility rs-btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
 }
 @utility rs-btn-primary {
   @apply rs-btn bg-forest-900 text-white shadow-sm hover:bg-forest-800 active:bg-forest-950;
@@ -111,7 +111,7 @@
 }
 
 @utility rs-input {
-  @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 transition placeholder:text-slate-400 focus:border-jade-700 focus:ring-2 focus:ring-jade-700/15 focus:outline-none disabled:bg-slate-50;
+  @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 transition-colors placeholder:text-slate-400 focus:border-jade-700 focus:ring-2 focus:ring-jade-700/15 focus:outline-none disabled:bg-slate-50;
 }
 
 @utility rs-chip {
@@ -127,6 +127,13 @@
   }
   .scrollbar-none::-webkit-scrollbar {
     display: none;
+  }
+
+  /* Tối ưu render danh sách thẻ sản phẩm dài đạt 60fps */
+  .rs-product-card {
+    content-visibility: auto;
+    contain-intrinsic-size: 220px;
+    contain: layout style;
   }
 
   /* Thanh cuộn dọc mảnh chuyên biệt cho 2 cột sidebar độc lập trên trang Khám phá */
@@ -146,6 +153,66 @@
   }
   .reskin-sidebar-scroll::-webkit-scrollbar-thumb:hover {
     background-color: rgba(27, 67, 50, 0.42);
+  }
+
+  /* Thanh trượt dọc hiển thị rõ ràng cho cửa sổ Ví bảo chứng & Lịch sử giao dịch */
+  .reskin-wallet-scroll {
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(27, 67, 50, 0.38) rgba(27, 67, 50, 0.08);
+  }
+  .reskin-wallet-scroll::-webkit-scrollbar {
+    width: 6px;
+  }
+  .reskin-wallet-scroll::-webkit-scrollbar-track {
+    background: rgba(27, 67, 50, 0.08);
+    border-radius: 9999px;
+  }
+  .reskin-wallet-scroll::-webkit-scrollbar-thumb {
+    background-color: rgba(27, 67, 50, 0.38);
+    border-radius: 9999px;
+  }
+  .reskin-wallet-scroll::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(27, 67, 50, 0.6);
+  }
+}
+
+/* =====================================================================================
+   Hiệu ứng lún nhẹ 60Hz chuẩn GPU-composited (chỉ dùng transform & opacity)
+   Áp dụng đồng bộ cho toàn bộ nút bấm & thẻ điều hướng, loại trừ backdrop modal và input
+   ===================================================================================== */
+@layer base {
+  button:not(:disabled):not(.fixed):not([data-no-press="true"]),
+  [role="button"]:not([aria-disabled="true"]):not(.fixed):not([data-no-press="true"]),
+  a[class*="rounded-"]:not([aria-disabled="true"]):not([data-no-press="true"]),
+  a[class*="rs-btn"]:not([aria-disabled="true"]):not([data-no-press="true"]) {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    will-change: transform;
+    backface-visibility: hidden;
+    transition:
+      transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 160ms ease,
+      background-color 160ms ease,
+      border-color 160ms ease;
+  }
+
+  @media (hover: hover) {
+    button:not(:disabled):not(.fixed):not([data-no-press="true"]):hover,
+    [role="button"]:not([aria-disabled="true"]):not(.fixed):not([data-no-press="true"]):hover,
+    a[class*="rounded-"]:not([aria-disabled="true"]):not([data-no-press="true"]):hover,
+    a[class*="rs-btn"]:not([aria-disabled="true"]):not([data-no-press="true"]):hover {
+      transform: translate3d(0, 1.5px, 0) scale(0.99);
+      box-shadow: 0 1px 2px rgb(15 23 42 / 0.06);
+    }
+  }
+
+  button:not(:disabled):not(.fixed):not([data-no-press="true"]):active,
+  [role="button"]:not([aria-disabled="true"]):not(.fixed):not([data-no-press="true"]):active,
+  a[class*="rounded-"]:not([aria-disabled="true"]):not([data-no-press="true"]):active,
+  a[class*="rs-btn"]:not([aria-disabled="true"]):not([data-no-press="true"]):active {
+    transform: translate3d(0, 3px, 0) scale(0.975);
+    transition-duration: 90ms;
   }
 }
 

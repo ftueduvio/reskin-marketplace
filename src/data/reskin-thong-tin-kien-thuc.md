@@ -72,8 +72,8 @@
 
 ## 4. Quy trình Kiểm chứng 3 Điểm, Ví Escrow, QR Handshake & Thẩm định 24h
 
-### 4.1. Tiêu chuẩn Tích Xanh Xác Thực 3 Điểm (chống hàng giả)
-Sản phẩm được cấp **Tích Xanh 3 Điểm** khi người bán nộp đủ 3 bằng chứng số:
+### 4.1. Tiêu chuẩn 3 mức an toàn (chống hàng giả)
+Sản phẩm được cấp **3 mức an toàn** khi người bán nộp đủ 3 bằng chứng số:
 1. **Ảnh kiểm chứng dung tích thực tế** (soi đèn flash / đo son cạnh thước / cận đầu cọ).
 2. **Hóa đơn điện tử chính hãng** từ Shopee Mall, TikTok Shop Mall, Hasaki, Guardian, Watsons... (giữ rõ tên sản phẩm, ngày mua và nhãn chính hãng; được che SĐT/giá).
 3. **Ảnh cận cảnh Mã lô sản xuất (Batch Code)** dưới đáy chai/vỏ hộp khớp với đơn mua chính hãng.

@@ -27,7 +27,7 @@ export const DEMO_USERS = [
   },
   {
     id: '22222222-2222-4222-8222-222222222222',
-    fullName: 'Khánh Linh (FTU K62)',
+    fullName: 'Khánh Linh',
     shortName: 'Khánh Linh',
     initials: 'KL',
     role: 'seller',
@@ -36,7 +36,7 @@ export const DEMO_USERS = [
   },
   {
     id: '33333333-3333-4333-8333-333333333333',
-    fullName: 'Thảo Vy (FTU K61)',
+    fullName: 'Thảo Vy',
     shortName: 'Thảo Vy',
     initials: 'TV',
     role: 'seller',

@@ -16,14 +16,14 @@ interface WalletLedgerModalProps {
 }
 
 const TX_TYPE_LABELS: Record<WalletTxType, string> = {
-  topup: 'Nạp tiền Demo',
-  escrow_lock: 'Khóa bảo chứng',
-  escrow_release: 'Giải ngân Escrow',
+  topup: 'Nạp tiền vào ví',
+  escrow_lock: 'Khóa tiền bảo chứng',
+  escrow_release: 'Giải ngân bảo chứng',
   refund: 'Hoàn tiền',
   penalty_compensation: 'Đền bù vi phạm',
   penalty_deduction: 'Khấu trừ chế tài',
-  platform_fee: 'Phí sàn bảo chứng',
-  shipping_fee: 'Phí ship chế tài',
+  platform_fee: 'Phí bảo chứng nền tảng',
+  shipping_fee: 'Phí vận chuyển chế tài',
 };
 
 const timeFormatter = new Intl.DateTimeFormat('vi-VN', {
@@ -35,10 +35,11 @@ const timeFormatter = new Intl.DateTimeFormat('vi-VN', {
 });
 
 /**
- * Modal Sổ cái Ví bảo chứng Escrow:
+ * Modal Ví bảo chứng & Lịch sử giao dịch:
  * - Khóa cuộn trang nền khi mở (`document.body.style.overflow = 'hidden'`).
+ * - Chiều cao cố định theo màn hình (`h-[82vh] max-h-[680px]`).
  * - Cố định (`shrink-0`) tiêu đề + 2 thẻ số dư ở nửa trên.
- * - Vùng Lịch sử sổ cái cuộn độc lập (`flex-1 min-h-0 overflow-y-auto overscroll-contain reskin-sidebar-scroll`).
+ * - Vùng Lịch sử giao dịch gần đây có thanh trượt dọc hiển thị rõ ràng (`reskin-wallet-scroll`).
  */
 export function WalletLedgerModal({
   open,
@@ -70,7 +71,7 @@ export function WalletLedgerModal({
     startTransition(async () => {
       const res = await topupDemoWalletAction(500_000);
       if (res.ok) {
-        setNotice(res.message ?? 'Đã nạp +500.000đ vào ví Demo.');
+        setNotice(res.message ?? 'Đã nạp thêm 500.000đ vào Ví bảo chứng.');
         router.refresh();
       } else {
         setNotice(res.error);
@@ -81,28 +82,29 @@ export function WalletLedgerModal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <button
         type="button"
-        aria-label="Đóng cửa sổ Ví bảo chứng Escrow"
+        data-no-press="true"
+        aria-label="Đóng cửa sổ Ví bảo chứng"
         onClick={onClose}
-        className="fixed inset-0 bg-slate-900/45 backdrop-blur-[2px]"
+        className="fixed inset-0 bg-slate-900/45"
       />
 
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Ví bảo chứng Escrow & Sổ cái giao dịch"
-        className="relative flex max-h-[85vh] w-full max-w-2xl animate-fade-up flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl"
+        aria-label="Ví bảo chứng và Lịch sử giao dịch"
+        className="relative flex h-[82vh] max-h-[680px] w-full max-w-2xl animate-fade-up flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl"
       >
         {/* Tiêu đề cố định */}
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:px-6">
           <div>
             <h2 className="text-base font-extrabold text-slate-900">
-              Ví bảo chứng Escrow &amp; Sổ cái giao dịch
+              Ví bảo chứng &amp; Lịch sử giao dịch
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">
-              Mọi biến động tiền đều được ghi nhận nguyên tử vào bảng wallet_transactions.
+              Theo dõi số dư khả dụng, tiền đang tạm giữ và lịch sử biến động minh bạch.
             </p>
           </div>
           <button
@@ -137,20 +139,20 @@ export function WalletLedgerModal({
                 ) : (
                   <Plus className="size-3.5" aria-hidden="true" />
                 )}
-                Nạp +500.000đ Demo
+                Nạp thêm 500.000đ
               </button>
             </div>
 
             <div className="rounded-2xl border border-amber-200/80 bg-amber-50/70 p-4">
               <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-amber-800">
                 <Lock className="size-3.5" aria-hidden="true" />
-                Đang tạm giữ Escrow
+                Đang tạm giữ bảo chứng
               </p>
               <p className="mt-1.5 text-2xl font-extrabold tabular-nums text-amber-950">
                 {formatVnd(escrowHeldBalance)}
               </p>
               <p className="mt-2 text-[11px] leading-relaxed text-amber-900/75">
-                Tiền khóa an toàn cho các đơn đang giao hoặc chờ quét QR Handshake.
+                Tiền khóa an toàn cho các đơn đang giao hoặc chờ bàn giao trực tiếp qua mã QR.
               </p>
             </div>
           </div>
@@ -162,13 +164,16 @@ export function WalletLedgerModal({
           )}
         </div>
 
-        {/* Khu vực LỊCH SỬ SỔ CÁI cuộn độc lập mượt mà */}
+        {/* Khu vực LỊCH SỬ GIAO DỊCH GẦN ĐÂY có thanh trượt dọc hiển thị rõ ràng */}
         <div className="flex min-h-0 flex-1 flex-col px-5 pt-4 sm:px-6">
           <p className="mb-2.5 shrink-0 text-xs font-bold uppercase tracking-wider text-slate-500">
-            Lịch sử sổ cái ({transactions.length} giao dịch gần nhất)
+            Lịch sử giao dịch gần đây
           </p>
 
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4 pr-1.5 reskin-sidebar-scroll">
+          <div
+            onWheel={(e) => e.stopPropagation()}
+            className="min-h-0 flex-1 overflow-y-scroll overscroll-contain pb-6 pr-2 reskin-wallet-scroll"
+          >
             {transactions.length === 0 ? (
               <p className="rounded-xl bg-slate-50 py-10 text-center text-xs text-slate-400">
                 Chưa có giao dịch ví nào.
@@ -203,7 +208,7 @@ export function WalletLedgerModal({
                           <td className="whitespace-nowrap px-3 py-2.5 text-right font-extrabold tabular-nums">
                             {isZeroWallet ? (
                               <span className="text-slate-500">
-                                Escrow {tx.escrow_delta > 0 ? '+' : ''}
+                                Tạm giữ {tx.escrow_delta > 0 ? '+' : ''}
                                 {formatVnd(tx.escrow_delta)}
                               </span>
                             ) : (

@@ -3,7 +3,6 @@
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import {
-  BadgeCheck,
   Bell,
   BellOff,
   Check,
@@ -22,10 +21,11 @@ import {
   toggleWatchlistAction,
 } from '@/actions/marketplace';
 import { VOLUME_TIER_LABELS, VOLUME_TIER_SHORT } from '@/lib/marketplace-constants';
-import { cn, formatVnd } from '@/lib/utils';
+import { cn, formatProductTitle, formatVnd } from '@/lib/utils';
 import { CompatibilityRing } from './CompatibilityRing';
 import { useCompare } from './CompareContext';
 import { ProductThumbnail } from './ProductThumbnail';
+import { VerifiedBadge } from './VerifiedBadge';
 
 interface SavedAndWatchlistViewProps {
   readonly initialSavedItems: readonly ScoredMarketplaceItem[];
@@ -141,7 +141,7 @@ export function SavedAndWatchlistView({
           )}
         >
           <Bell className="size-4" aria-hidden="true" />
-          Watchlist báo giá tự động
+          Thông báo săn hàng tự động
           <span
             className={cn(
               'rounded-full px-2 py-0.5 text-xs tabular-nums',
@@ -180,7 +180,7 @@ export function SavedAndWatchlistView({
                     <Link href={`/products/${product.id}`} className="block size-28 shrink-0">
                       <ProductThumbnail
                         src={product.cover_photo_url}
-                        alt={product.title}
+                        alt={formatProductTitle(product.title)}
                         brand={product.brand}
                         categorySlug={product.category_slug}
                         productCategory={product.product_category}
@@ -191,10 +191,10 @@ export function SavedAndWatchlistView({
                     <div className="min-w-0 flex-1 space-y-2">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-400">
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-slate-400">
                             <span className="uppercase text-jade-700">{product.brand}</span>
                             {product.is_verified && (
-                              <BadgeCheck className="size-3.5 text-jade-700" aria-hidden="true" />
+                              <VerifiedBadge variant="chip" className="!px-2 !py-0 text-[10px]" />
                             )}
                             <span
                               className={cn(
@@ -211,7 +211,7 @@ export function SavedAndWatchlistView({
                             href={`/products/${product.id}`}
                             className="mt-0.5 block truncate text-sm font-extrabold text-slate-900 hover:text-forest-900"
                           >
-                            {product.title}
+                            {formatProductTitle(product.title)}
                           </Link>
                         </div>
 
@@ -274,10 +274,10 @@ export function SavedAndWatchlistView({
             <div>
               <p className="rs-eyebrow">Săn hàng tự động</p>
               <h2 className="mt-0.5 text-base font-extrabold text-slate-900">
-                Đặt Watchlist báo giá mới
+                Đặt thông báo săn hàng mới
               </h2>
               <p className="mt-1 text-xs text-slate-500">
-                Không cần ngồi F5 hội nhóm — khi có người đăng khớp điều kiện, ReSkin sẽ tự động gửi thông báo đẩy cho bạn.
+                Khi có người đăng bán sản phẩm khớp điều kiện, ReSkin sẽ tự động gửi thông báo cho bạn.
               </p>
             </div>
 
@@ -297,29 +297,29 @@ export function SavedAndWatchlistView({
             )}
 
             <label className="block text-xs font-bold text-slate-600">
-              Tên sản phẩm / Từ khóa *
+              Tên sản phẩm hoặc từ khóa *
               <input
                 required
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
-                placeholder="Vd: Laneige Lip Sleeping Mask"
+                placeholder="Nhập tên sản phẩm"
                 className="rs-input mt-1.5"
               />
             </label>
 
             <label className="block text-xs font-bold text-slate-600">
-              Thương hiệu (tùy chọn)
+              Thương hiệu
               <input
                 value={brand}
                 onChange={(e) => setBrand(e.target.value)}
-                placeholder="Vd: Laneige"
+                placeholder="Nhập tên thương hiệu"
                 className="rs-input mt-1.5"
               />
             </label>
 
             <div className="grid grid-cols-2 gap-3">
               <label className="block text-xs font-bold text-slate-600">
-                Giá tối đa (VNĐ)
+                Giá tối đa
                 <input
                   type="number"
                   min={20_000}
@@ -338,9 +338,9 @@ export function SavedAndWatchlistView({
                   className="rs-input mt-1.5"
                 >
                   <option value="30-50%">Từ 30% trở lên</option>
-                  <option value="60-80%">Còn ≥ 60%</option>
+                  <option value="60-80%">Còn từ 60% trở lên</option>
                   <option value="90-95%">Như mới 90–95%</option>
-                  <option value="unopened_100">Chỉ nguyên seal</option>
+                  <option value="unopened_100">Chỉ hàng chưa mở nắp</option>
                 </select>
               </label>
             </div>
@@ -360,10 +360,10 @@ export function SavedAndWatchlistView({
           </form>
 
           {/* Danh sách Watchlists hiện có */}
-          <section className="space-y-3" aria-label="Danh sách Watchlist của bạn">
+          <section className="space-y-3" aria-label="Danh sách thông báo săn hàng của bạn">
             {watchlists.length === 0 ? (
               <div className="rs-card-pad py-14 text-center">
-                <p className="text-sm font-bold text-slate-700">Chưa có Watchlist nào</p>
+                <p className="text-sm font-bold text-slate-700">Chưa có thông báo săn hàng nào</p>
                 <p className="mt-1 text-xs text-slate-500">
                   Hãy tạo điều kiện săn hàng bên trái để ReSkin tự canh giúp bạn.
                 </p>
@@ -430,7 +430,7 @@ export function SavedAndWatchlistView({
                     <button
                       type="button"
                       onClick={() => handleDeleteWatchlist(w.id)}
-                      aria-label={`Xóa Watchlist ${w.keyword}`}
+                      aria-label={`Xóa thông báo ${w.keyword}`}
                       className="rs-btn-ghost rs-btn-sm text-slate-400 hover:text-rose-600"
                     >
                       <Trash2 className="size-3.5" aria-hidden="true" />

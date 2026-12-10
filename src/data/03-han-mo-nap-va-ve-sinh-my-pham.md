@@ -1,6 +1,6 @@
 ---
 chu_de: Hạn sử dụng sau khi mở nắp, kiểm tra dung tích bằng đèn pin và tiêu chuẩn vệ sinh
-tu_khoa: [hạn mở nắp, hạn sử dụng, hết hạn, mở nắp, chiết mỹ phẩm, vệ sinh, khử khuẩn, cồn y tế, dung tích, còn bao nhiêu, soi đèn, đèn pin, lọ đục, tuýp kem, tủ đồ da]
+tu_khoa: [hạn mở nắp, hạn sử dụng, hết hạn, mở nắp, chiết mỹ phẩm, vệ sinh, khử khuẩn, cồn y tế, dung tích, còn bao nhiêu, soi đèn, đèn pin, lọ đục, tuýp kem, tủ đồ sản phẩm của bạn, tủ đồ]
 ---
 
 # Hạn mở nắp, Dung tích thực & Tiêu chuẩn vệ sinh mỹ phẩm
@@ -9,7 +9,7 @@ tu_khoa: [hạn mở nắp, hạn sử dụng, hết hạn, mở nắp, chiết 
 - Trên bao bì mỹ phẩm theo quy chuẩn ghi nhãn, ngoài **Hạn sử dụng (HSD/EXP)** tính khi còn nguyên niêm phong, còn có biểu tượng chiếc hũ mở nắp kèm số tháng như `6M` (6 tháng), `12M` (12 tháng), `24M` (24 tháng) quy định thời gian dùng an toàn kể từ lần mở nắp đầu tiên.
 - **Công thức tính hạn dùng thực tế trên ReSkin:**
   `Hạn dùng thực tế = Mốc thời gian đến sớm hơn giữa [Hạn sử dụng in trên vỏ] và [Ngày mở nắp + số tháng mở nắp]`.
-- ReSkin **cấm đăng bán** sản phẩm đã quá hạn mở nắp hoặc còn dưới 1 tháng sử dụng. Khi món đồ trong **Tủ đồ da** còn dưới 30 ngày hạn mở nắp, hệ thống tự động gửi thông báo nhắc dùng hết hoặc đăng bán lại sớm.
+- ReSkin **cấm đăng bán** sản phẩm đã quá hạn mở nắp hoặc còn dưới 1 tháng sử dụng. Khi món đồ trong **Tủ đồ sản phẩm của bạn** còn dưới 30 ngày hạn mở nắp, hệ thống tự động gửi thông báo nhắc dùng hết hoặc đăng bán lại sớm.
 
 ## 2. Phương pháp soi đèn kiểm tra dung tích còn lại
 - Đối với chai hoặc tuýp vỏ đục (như kem chống nắng, tinh chất vỏ tối màu, tuýp kem dưỡng), người bán phải đặt áp sát đèn pin/đèn flash điện thoại phía sau thân chai trong phòng tối và chụp ảnh tải lên.

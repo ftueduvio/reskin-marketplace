@@ -40,8 +40,8 @@ const STEP_TITLES = [
     hint: 'Chọn 1 mô tả đúng nhất với làn da bạn vào cuối ngày.',
   },
   {
-    title: 'Undertone màu da của bạn?',
-    hint: 'Dùng để chấm điểm tone son / cushion. Nhìn mạch máu ở cổ tay dưới ánh sáng tự nhiên.',
+    title: 'Sắc độ da của bạn là gì?',
+    hint: 'Dùng để gợi ý màu son và phấn nước phù hợp. Nhìn mạch máu ở cổ tay dưới ánh sáng tự nhiên.',
   },
   {
     title: 'Bạn từng kích ứng với gì?',
@@ -161,7 +161,7 @@ export function InlineSkinQuiz({
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1 rounded-full bg-forest-900 px-2.5 py-0.5 text-[11px] font-bold text-white">
                 <Sparkles className="size-3 text-jade-100" aria-hidden="true" />
-                Khảo sát cơ địa da 45s
+                Khảo sát cơ địa da
               </span>
               <span className="font-bold uppercase tracking-wider text-jade-700">
                 Bước <span className="tabular-nums">{step + 1}</span>/4
@@ -205,7 +205,7 @@ export function InlineSkinQuiz({
         <div key={step} className="animate-fade-up px-5 py-6 sm:px-6">
           {hasExistingProfile && step === 0 && (
             <p className="mb-4 rounded-xl bg-jade-50 px-3.5 py-2.5 text-xs text-jade-800">
-              Bạn đã có Digital Skin ID. Hoàn thành lại quiz sẽ ghi đè hồ sơ hiện tại.
+              Bạn đã có Hồ sơ cơ địa da. Hoàn thành lại khảo sát sẽ cập nhật hồ sơ hiện tại.
             </p>
           )}
           <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
@@ -328,7 +328,7 @@ export function InlineSkinQuiz({
               ) : (
                 <Check className="size-4" aria-hidden="true" />
               )}
-              Tạo Digital Skin ID
+              Lưu Hồ sơ cơ địa da
             </button>
           )}
         </div>

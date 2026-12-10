@@ -13,6 +13,57 @@ export function formatVnd(amount: number): string {
   return `${sign}${Math.abs(safe).toLocaleString('vi-VN')}đ`;
 }
 
+/**
+ * Chuẩn hóa tên sản phẩm hiển thị gọn đẹp, tự nhiên:
+ * - Gỡ bỏ đuôi mã màu rườm rà (" - Màu #1966 Rouge Libre", "(#21 Light Beige · #NeutralTone)", "(#03 Linen)")
+ * - Gỡ bỏ hashtag tone màu trùng lặp trong tiêu đề (#NeutralTone / #WarmTone / #CoolTone)
+ * - Viết hoa chữ cái đầu nếu người dùng tự đăng nhập chữ thường
+ */
+export function formatProductTitle(rawTitle: string): string {
+  let cleaned = rawTitle.trim().replace(/\s+/g, ' ');
+  if (!cleaned) return '';
+
+  // Xóa đuôi " - Màu #..." hoặc " - Màu ..." đi kèm ký hiệu mã màu
+  cleaned = cleaned.replace(/\s*[-–—]\s*Màu\s+#.*$/gi, '');
+
+  // Xóa cụm ngoặc chứa mã màu/hashtag như "(#1966 Rouge Libre · #WarmTone)" hoặc "(#21 Light Beige)"
+  cleaned = cleaned.replace(/\s*\(\s*#[^)]+\)\s*/gi, ' ');
+
+  // Xóa mọi hashtag tone màu rời kèm dấu ngăn cách dư thừa
+  cleaned = cleaned.replace(/\s*[·|•\-]?\s*#(?:neutral|warm|cool)tone\b/gi, '');
+
+  // Dọn dấu ngoặc rỗng hoặc dấu ngăn cách thừa ở cuối
+  cleaned = cleaned
+    .replace(/\(\s*\)/g, '')
+    .replace(/\s+[·|•\-–—]\s*$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  // Viết hoa chữ cái đầu tiên nếu là chữ thường (hỗ trợ tiếng Việt có dấu)
+  if (/^\p{Ll}/u.test(cleaned)) {
+    const chars = Array.from(cleaned);
+    const first = chars[0];
+    if (first) {
+      cleaned = first.toLocaleUpperCase('vi-VN') + chars.slice(1).join('');
+    }
+  }
+
+  return cleaned;
+}
+
+/**
+ * Làm sạch tên hiển thị của người dùng / người bán:
+ * - Gỡ bỏ ký hiệu khóa/lớp trong ngoặc như "(FTU K61)", "(FTU K62)" để tên hiển thị tự nhiên.
+ */
+export function formatSellerName(rawName: string | null | undefined, fallback = 'Thành viên ReSkin'): string {
+  if (!rawName) return fallback;
+  const cleaned = rawName
+    .replace(/\s*\(\s*FTU\s*K\d+\s*\)/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return cleaned || fallback;
+}
+
 interface PostgrestLikeError {
   message?: string;
   code?: string;

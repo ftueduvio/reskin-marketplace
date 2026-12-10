@@ -15,6 +15,18 @@ export const SKIN_TYPE_LABEL: Record<SkinType, string> = {
   normal: 'Da thường',
 };
 
+export const UNDERTONE_LABEL_VI: Record<Undertone, string> = {
+  Cool: 'Sắc độ da lạnh',
+  Warm: 'Sắc độ da ấm',
+  Neutral: 'Sắc độ da trung tính',
+};
+
+export const UNDERTONE_CHIP_LABEL_VI: Record<Undertone, string> = {
+  Cool: 'Sắc độ lạnh',
+  Warm: 'Sắc độ ấm',
+  Neutral: 'Sắc độ trung tính',
+};
+
 export interface SkinTypeOption {
   readonly value: Extract<SkinType, 'oily' | 'dry' | 'combination' | 'sensitive'>;
   readonly label: string;
@@ -39,21 +51,21 @@ export interface UndertoneOption {
 export const UNDERTONE_OPTIONS: readonly UndertoneOption[] = [
   {
     value: 'Cool',
-    label: 'Cool — Tone lạnh',
+    label: 'Sắc độ da lạnh',
     veinColor: 'linear-gradient(90deg,#4f6bd8,#7c5cc9)',
     veinHint: 'Mạch máu cổ tay xanh dương hoặc tím.',
-    sunHint: 'Dễ ửng đỏ / cháy nắng, ít khi rám nâu.',
+    sunHint: 'Dễ ửng đỏ hoặc cháy nắng, ít khi rám nâu.',
   },
   {
     value: 'Warm',
-    label: 'Warm — Tone ấm',
+    label: 'Sắc độ da ấm',
     veinColor: 'linear-gradient(90deg,#4f9d4a,#8aa83a)',
     veinHint: 'Mạch máu cổ tay xanh lá hoặc xanh olive.',
     sunHint: 'Dễ rám nâu vàng, ít khi cháy đỏ.',
   },
   {
     value: 'Neutral',
-    label: 'Neutral — Tone trung tính',
+    label: 'Sắc độ da trung tính',
     veinColor: 'linear-gradient(90deg,#4f6bd8,#4f9d4a)',
     veinHint: 'Lẫn cả xanh dương và xanh lá, khó phân biệt.',
     sunHint: 'Lúc đỏ lúc rám, bắt nắng mức vừa phải.',
@@ -89,7 +101,7 @@ export const ACTIVE_OPTIONS: readonly ActiveOption[] = [
   { id: 'vitamin_c', label: 'Vitamin C', description: 'Ascorbic Acid và các dẫn xuất.', values: ['Vitamin C'] },
   { id: 'niacinamide', label: 'Niacinamide', description: 'Vitamin B3 kiềm dầu, se lỗ chân lông.', values: ['Niacinamide'] },
   { id: 'bpo', label: 'Benzoyl Peroxide', description: 'Kem chấm mụn viêm sưng.', values: ['Benzoyl Peroxide'] },
-  { id: 'none', label: 'Không dùng hoạt chất mạnh', description: 'Routine cơ bản: sữa rửa mặt, dưỡng ẩm, chống nắng.', values: [] },
+  { id: 'none', label: 'Không dùng hoạt chất mạnh', description: 'Chăm sóc cơ bản: sữa rửa mặt, dưỡng ẩm, chống nắng.', values: [] },
 ];
 
 /** Suy ra mục tiêu chăm sóc da từ loại da (quiz 4 bước không hỏi riêng) */

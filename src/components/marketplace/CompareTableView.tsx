@@ -5,7 +5,6 @@ import Link from 'next/link';
 import {
   AlertTriangle,
   ArrowRight,
-  BadgeCheck,
   CheckCircle2,
   GitCompareArrows,
   MapPin,
@@ -20,11 +19,13 @@ import { evaluateCompatibility } from '@/lib/domain/compatibility';
 import { detectRoutineConflicts } from '@/lib/domain/conflict';
 import { calculatePaoStatus } from '@/lib/domain/pao';
 import { CATEGORY_LABELS, VOLUME_TIER_LABELS } from '@/lib/marketplace-constants';
-import { cn, formatVnd } from '@/lib/utils';
+import { UNDERTONE_CHIP_LABEL_VI } from '@/lib/skin-profile-options';
+import { cn, formatProductTitle, formatVnd } from '@/lib/utils';
 import { PaoProgress } from '@/components/skin-tech/PaoProgress';
 import { MAX_COMPARE_ITEMS, useCompare } from './CompareContext';
 import { CompatibilityRing } from './CompatibilityRing';
 import { ProductThumbnail } from './ProductThumbnail';
+import { VerifiedBadge } from './VerifiedBadge';
 
 interface CompareTableViewProps {
   readonly allProducts: readonly MarketplaceProduct[];
@@ -51,15 +52,15 @@ interface EnrichedCompareItem {
 
 const GROUP_META: Record<1 | 2 | 3, { title: string; subtitle: string }> = {
   1: {
-    title: '1. Tương thích làn da & Cảnh báo Routine',
-    subtitle: 'Chấm điểm cá nhân hóa theo Digital Skin ID, Personal Blacklist và tủ đồ hiện tại của bạn',
+    title: '1. Độ hợp da & Cảnh báo xung đột hoạt chất',
+    subtitle: 'Chấm điểm cá nhân hóa theo Hồ sơ cơ địa da, Danh sách thành phần cần tránh và tủ đồ hiện tại của bạn',
   },
   2: {
-    title: '2. Giá bán, Dung tích thực tế & Thanh PAO',
-    subtitle: 'Đối chiếu chi phí thực tế, mức dung dịch còn lại và hạn an toàn sau mở nắp',
+    title: '2. Giá bán, Dung tích thực tế & Hạn mở nắp',
+    subtitle: 'Đối chiếu chi phí thực tế, mức dung dịch còn lại và hạn sử dụng an toàn sau mở nắp',
   },
   3: {
-    title: '3. Chứng từ Tích Xanh & Giao nhận tại FTU',
+    title: '3. Chứng từ 3 mức an toàn & Giao nhận tại FTU',
     subtitle: 'Xác thực 3 điểm chống hàng giả, độ uy tín người bán và hình thức bàn giao',
   },
 };
@@ -120,14 +121,14 @@ export function CompareTableView({
       },
       {
         id: 'blacklist',
-        label: 'Chất trong Blacklist',
+        label: 'Thành phần cần tránh',
         group: 1,
         signature: (x) => x.compatibility.blacklistedHits.join(','),
         render: (x) =>
           x.compatibility.blacklistedHits.length === 0 ? (
             <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
               <CheckCircle2 className="size-3.5" aria-hidden="true" />
-              Không dính chất dị ứng
+              Không chứa thành phần cần tránh
             </span>
           ) : (
             <div className="flex flex-wrap gap-1">
@@ -142,7 +143,7 @@ export function CompareTableView({
       },
       {
         id: 'conflicts',
-        label: 'Xung đột Routine tủ đồ',
+        label: 'Xung đột với tủ đồ',
         group: 1,
         signature: (x) => x.conflicts.map((c) => c.ruleId).join(','),
         render: (x) =>
@@ -171,12 +172,14 @@ export function CompareTableView({
       },
       {
         id: 'undertone',
-        label: 'Hệ màu / Undertone',
+        label: 'Sắc độ màu',
         group: 1,
         signature: (x) => x.product.undertone,
         render: (x) => (
           <span className="text-xs font-semibold text-slate-700">
-            {x.product.undertone === 'None' ? 'Không áp dụng (Skincare)' : `#${x.product.undertone}Tone`}
+            {x.product.undertone === 'None'
+              ? 'Không áp dụng'
+              : UNDERTONE_CHIP_LABEL_VI[x.product.undertone]}
           </span>
         ),
       },
@@ -184,7 +187,7 @@ export function CompareTableView({
       // Nhóm 2
       {
         id: 'price',
-        label: 'Giá pass / Giá gốc',
+        label: 'Giá bán lại / Giá gốc',
         group: 2,
         signature: (x) => `${x.product.price}-${x.product.original_price ?? ''}`,
         render: (x) => {
@@ -224,14 +227,14 @@ export function CompareTableView({
       },
       {
         id: 'pao',
-        label: 'Thanh tiến trình PAO',
+        label: 'Hạn sử dụng sau mở nắp',
         group: 2,
         signature: (x) => `${x.pao.tier}-${x.pao.elapsedPercent}`,
         render: (x) => <PaoProgress status={x.pao} />,
       },
       {
         id: 'expiry',
-        label: 'Hạn sử dụng (HSD)',
+        label: 'Hạn sử dụng trên vỏ',
         group: 2,
         signature: (x) => x.product.expiry_date,
         render: (x) => (
@@ -244,29 +247,26 @@ export function CompareTableView({
       // Nhóm 3
       {
         id: 'verified',
-        label: 'Tích Xanh 3 Điểm',
+        label: '3 mức an toàn',
         group: 3,
         signature: (x) => String(x.product.is_verified),
         render: (x) =>
           x.product.is_verified ? (
-            <span className="rs-chip border-jade-200 bg-jade-50 text-jade-800">
-              <BadgeCheck className="size-3.5" aria-hidden="true" />
-              Đã xác thực 3 điểm
-            </span>
+            <VerifiedBadge variant="chip" />
           ) : (
-            <span className="rs-chip border-slate-200 bg-slate-50 text-slate-500">Chưa cung cấp đủ bill</span>
+            <span className="rs-chip border-slate-200 bg-slate-50 text-slate-500">Chưa có đủ hóa đơn</span>
           ),
       },
       {
         id: 'retailer',
-        label: 'Nguồn mua / Mã lô',
+        label: 'Nguồn mua / Mã lô sản xuất',
         group: 3,
         signature: (x) => `${x.product.retailer_source ?? ''}-${x.product.batch_code_text ?? ''}`,
         render: (x) => (
           <div className="space-y-0.5 text-xs">
             <p className="font-semibold text-slate-800">{x.product.retailer_source ?? 'Chưa khai báo'}</p>
             <p className="font-mono text-[11px] text-slate-500">
-              Batch: {x.product.batch_code_text ?? '—'}
+              Mã lô: {x.product.batch_code_text ?? '—'}
             </p>
           </div>
         ),
@@ -282,7 +282,7 @@ export function CompareTableView({
               <MapPin className="size-3.5 text-jade-700" aria-hidden="true" />
               {x.product.meetup_area}
             </p>
-            <p className="text-slate-500">QR Handshake 0đ ship · Giao liên kết 16.000đ</p>
+            <p className="text-slate-500">Bàn giao trực tiếp qua mã QR 0đ · Giao liên kết 16.000đ</p>
             {x.product.seller && (
               <p className="text-[11px] text-slate-500">
                 Người bán: <span className="font-semibold text-slate-700">{x.product.seller.full_name}</span> (
@@ -307,7 +307,7 @@ export function CompareTableView({
         <div>
           <h2 className="text-lg font-extrabold text-slate-900">Khay so sánh đang trống</h2>
           <p className="mt-1 max-w-md text-sm text-slate-500">
-            Chọn từ 2 đến 3 sản phẩm để đối chiếu trực quan độ hợp da, xung đột routine, dung tích thực tế và chứng từ Tích Xanh.
+            Chọn từ 2 đến 3 sản phẩm để đối chiếu trực quan độ hợp da, xung đột hoạt chất, dung tích thực tế và chứng từ 3 mức an toàn.
           </p>
         </div>
         <div className="flex flex-wrap justify-center gap-2">
@@ -379,14 +379,14 @@ export function CompareTableView({
                     <button
                       type="button"
                       onClick={() => removeFromCompare(product.id)}
-                      aria-label={`Bỏ ${product.title}`}
+                      aria-label={`Bỏ ${formatProductTitle(product.title)}`}
                       className="absolute right-2.5 top-2.5 rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-rose-600"
                     >
                       <X className="size-4" aria-hidden="true" />
                     </button>
                     <ProductThumbnail
                       src={product.cover_photo_url}
-                      alt={product.title}
+                      alt={formatProductTitle(product.title)}
                       brand={product.brand}
                       categorySlug={product.category_slug}
                       productCategory={product.product_category}
@@ -396,7 +396,7 @@ export function CompareTableView({
                       {product.brand} · {CATEGORY_LABELS[product.category_slug]}
                     </p>
                     <h3 className="mt-0.5 line-clamp-2 min-h-[38px] text-sm font-extrabold leading-snug text-slate-900">
-                      {product.title}
+                      {formatProductTitle(product.title)}
                     </h3>
                     <p className="mt-1.5 text-base font-extrabold tabular-nums text-forest-900">
                       {formatVnd(product.price)}

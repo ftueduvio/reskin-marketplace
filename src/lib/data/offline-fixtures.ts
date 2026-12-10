@@ -12,13 +12,6 @@ import type {
   UserCabinetItemRow,
 } from '@/types/database';
 import { DEMO_USERS } from '@/lib/demo-users';
-import {
-  PEER_ACCOUNT_CAMPUS,
-  PEER_ACCOUNT_NAME,
-  PEER_DEFAULT_SKIN_ID,
-  PEER_INITIAL_WALLET_BALANCE,
-  PEER_LOCAL_USER_ID,
-} from '@/lib/peer-account';
 
 const MINH_ANH = DEMO_USERS[0].id;
 
@@ -98,16 +91,6 @@ export function getOfflineProfile(
       return baseProfile(userId, displayName || DEMO_USERS[3].fullName, {
         is_admin: true,
         digital_skin_id: skinOverride,
-      });
-    case PEER_LOCAL_USER_ID:
-      return baseProfile(PEER_LOCAL_USER_ID, displayName || PEER_ACCOUNT_NAME, {
-        campus_area: PEER_ACCOUNT_CAMPUS,
-        wallet_balance: PEER_INITIAL_WALLET_BALANCE,
-        trust_score: 99,
-        completed_orders_count: 5,
-        total_orders_count: 5,
-        avg_packing_minutes: 30,
-        digital_skin_id: skinOverride ?? PEER_DEFAULT_SKIN_ID,
       });
     default:
       // Tài khoản thật vừa đăng ký ở chế độ cục bộ: chưa có Digital Skin ID cho tới khi làm Quiz

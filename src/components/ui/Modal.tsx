@@ -33,9 +33,10 @@ export function Modal({ open, onClose, title, description, children, footer }: M
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4">
       <button
         type="button"
+        data-no-press="true"
         aria-label="Đóng"
         onClick={onClose}
-        className="fixed inset-0 animate-pop-in bg-slate-900/40 backdrop-blur-[2px]"
+        className="fixed inset-0 animate-pop-in bg-slate-900/45"
       />
       <div
         role="dialog"

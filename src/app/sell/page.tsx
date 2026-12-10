@@ -11,9 +11,9 @@ export default async function SellPage() {
   return (
     <div className="animate-fade-up">
       <PageHeader
-        eyebrow="Đăng bán · Tiêu chuẩn 3 điểm"
-        title="Đăng bán mỹ phẩm dưới 30 giây"
-        description="AI Auto-fill tự điền tên, hãng, PAO & INCI từ ảnh vỏ hộp; hệ thống tự động kiểm duyệt hạn mở nắp, tiêu chuẩn vệ sinh và báo nhu cầu người đang săn."
+        eyebrow="Đăng bán"
+        title="Đăng bán mỹ phẩm"
+        description="Điền thông tin sản phẩm và tải ảnh xác thực để đăng bán an toàn trên ReSkin."
       />
       <SellProductForm referenceDate={referenceDate} />
     </div>

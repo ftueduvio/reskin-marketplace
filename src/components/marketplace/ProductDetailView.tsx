@@ -20,7 +20,6 @@ import {
   Plus,
   QrCode,
   ShieldAlert,
-  ShieldCheck,
   Sparkles,
   Tag,
 } from 'lucide-react';
@@ -36,12 +35,14 @@ import {
   PRODUCT_CATEGORY_VERIFICATION_GUIDE,
   VOLUME_TIER_LABELS,
 } from '@/lib/marketplace-constants';
-import { cn, formatVnd } from '@/lib/utils';
+import { UNDERTONE_CHIP_LABEL_VI } from '@/lib/skin-profile-options';
+import { cn, formatProductTitle, formatVnd } from '@/lib/utils';
 import { Modal } from '@/components/ui/Modal';
 import { PaoProgress } from '@/components/skin-tech/PaoProgress';
 import { CompatibilityRing } from './CompatibilityRing';
 import { useCompare } from './CompareContext';
 import { ProductThumbnail } from './ProductThumbnail';
+import { VerifiedBadge } from './VerifiedBadge';
 
 interface ProductDetailViewProps {
   readonly product: MarketplaceProduct;
@@ -62,10 +63,11 @@ export function ProductDetailView({
 }: ProductDetailViewProps) {
   const [activeTab, setActiveTab] = useState<GalleryTab>('cover');
   const [zoomOpen, setZoomOpen] = useState(false);
-  const [docsOpen, setDocsOpen] = useState(false);
   const [inciOpen, setInciOpen] = useState(false);
   const [saved, setSaved] = useState(initialSaved);
   const [, startSaveTransition] = useTransition();
+
+  const cleanTitle = formatProductTitle(product.title);
 
   const { isInCompare, toggleCompare } = useCompare();
   const compared = isInCompare(product.id);
@@ -87,13 +89,13 @@ export function ProductDetailView({
     },
     {
       id: 'batch',
-      label: 'Mã lô (Batch)',
+      label: 'Mã lô sản xuất',
       badge: product.batch_code_text ?? 'Chưa có mã lô',
       hasMedia: Boolean(product.batch_code_url || product.batch_code_text),
     },
     {
       id: 'invoice',
-      label: 'Hóa đơn Mall',
+      label: 'Hóa đơn chính hãng',
       badge: product.retailer_source ?? 'Chưa cung cấp',
       hasMedia: Boolean(product.invoice_url),
     },
@@ -112,7 +114,7 @@ export function ProductDetailView({
       return (
         <ProductThumbnail
           src={product.cover_photo_url}
-          alt={product.title}
+          alt={cleanTitle}
           brand={product.brand}
           categorySlug={product.category_slug}
           productCategory={product.product_category}
@@ -164,15 +166,15 @@ export function ProductDetailView({
         >
           <span className="rs-chip border-white/20 bg-white/10 text-jade-100">
             <FileCheck2 className="size-3.5" aria-hidden="true" />
-            Ảnh cận cảnh Mã lô sản xuất (Batch Code)
+            Ảnh cận cảnh Mã lô sản xuất
           </span>
           <p className="mt-5 rounded-2xl border border-white/20 bg-white/10 px-6 py-4 font-mono text-2xl font-extrabold tracking-[0.18em] text-white">
             {product.batch_code_text ?? 'CHƯA CUNG CẤP'}
           </p>
           <p className="mt-4 max-w-sm text-xs leading-relaxed text-slate-300">
             {product.batch_code_url
-              ? 'Ảnh gốc lưu trong bucket bảo mật verification-docs. Trong 24h thẩm định, người mua đối chiếu mã dập đáy chai với mã trên.'
-              : 'Người bán chưa tải ảnh mã lô cho sản phẩm này.'}
+              ? 'Ảnh mã lô đã được xác thực. Trong 24 giờ kiểm tra hàng, người mua đối chiếu mã dập đáy chai với mã trên.'
+              : 'Người bán chưa tải ảnh mã lô sản xuất cho sản phẩm này.'}
           </p>
         </div>
       );
@@ -191,25 +193,25 @@ export function ProductDetailView({
         </span>
         <p className="mt-3 text-sm font-extrabold text-forest-900">
           {product.invoice_url
-            ? `Hóa đơn điện tử chính hãng · ${product.retailer_source ?? 'Mall'}`
-            : 'Người bán chưa đính kèm hóa đơn Mall'}
+            ? `Hóa đơn điện tử chính hãng · ${product.retailer_source ?? 'Gian hàng chính hãng'}`
+            : 'Người bán chưa đính kèm hóa đơn chính hãng'}
         </p>
         {product.invoice_url ? (
           <div className="mt-4 w-full max-w-sm rounded-xl border border-slate-200 bg-white p-4 text-left text-xs shadow-xs">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-              <span className="font-bold text-slate-900">{product.retailer_source ?? 'Mall Official'}</span>
+              <span className="font-bold text-slate-900">{product.retailer_source ?? 'Gian hàng chính hãng'}</span>
               <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
-                Đã che SĐT & giá
+                Đã che SĐT và giá
               </span>
             </div>
-            <p className="mt-2 font-semibold text-slate-800">{product.brand} — {product.title}</p>
+            <p className="mt-2 font-semibold text-slate-800">{product.brand} — {cleanTitle}</p>
             <p className="mt-1 font-mono text-[11px] text-slate-500">
-              Batch khớp đơn: {product.batch_code_text ?? 'Đang đối chiếu'}
+              Mã lô sản xuất khớp đơn: {product.batch_code_text ?? 'Đang đối chiếu'}
             </p>
           </div>
         ) : (
           <p className="mt-2 max-w-xs text-xs text-slate-500">
-            Bạn vẫn được bảo vệ bởi Ví Escrow & cửa sổ thẩm định 24 giờ khi nhận hàng.
+            Bạn vẫn được bảo vệ bởi Ví bảo chứng và 24 giờ kiểm tra hàng khi nhận.
           </p>
         )}
       </div>
@@ -359,20 +361,15 @@ export function ProductDetailView({
             </span>
             {product.undertone !== 'None' && (
               <span className="rs-chip border-violet-200 bg-violet-50 text-violet-700">
-                #{product.undertone}Tone
+                {UNDERTONE_CHIP_LABEL_VI[product.undertone]}
               </span>
             )}
-            {product.is_verified && (
-              <span className="rs-chip border-forest-200 bg-forest-50 text-forest-900">
-                <BadgeCheck className="size-3.5 text-jade-700" aria-hidden="true" />
-                Tích Xanh 3 Điểm
-              </span>
-            )}
+            {product.is_verified && <VerifiedBadge variant="chip" />}
           </div>
 
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
-              {product.title}
+              {cleanTitle}
             </h1>
             <div className="mt-2 flex flex-wrap items-baseline gap-3">
               <p className="text-3xl font-extrabold tabular-nums text-forest-900">
@@ -404,7 +401,7 @@ export function ProductDetailView({
             <div>
               <p className="text-slate-400">Hạn sử dụng & Khu vực</p>
               <p className="mt-0.5 font-bold text-slate-900 tabular-nums">
-                HSD {product.expiry_date.split('-').reverse().join('/')} · {product.meetup_area}
+                {product.expiry_date.split('-').reverse().join('/')} · {product.meetup_area}
               </p>
             </div>
           </div>
@@ -419,7 +416,7 @@ export function ProductDetailView({
             <div className="min-w-0 flex-1 space-y-1">
               <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-jade-700">
                 <Sparkles className="size-3.5" aria-hidden="true" />
-                Skin Match Analysis · {compatibility.badgeLabel}
+                Phân tích độ hợp da · {compatibility.badgeLabel}
               </p>
               <p className="text-sm font-semibold leading-relaxed text-slate-800">
                 {compatibility.whyThisFitsYou}
@@ -462,7 +459,7 @@ export function ProductDetailView({
               </span>
               <div>
                 <p className="text-xs font-extrabold uppercase tracking-wider text-amber-950">
-                  Cảnh báo xung đột Routine với Tủ đồ cá nhân
+                  Cảnh báo xung đột hoạt chất với Tủ đồ cá nhân
                 </p>
                 <p className="text-[11px] text-amber-900/80">
                   Phát hiện {conflicts.length} cặp hoạt chất cần tách buổi/ngày
@@ -483,43 +480,8 @@ export function ProductDetailView({
           </section>
         )}
 
-        {/* Accordion Chứng từ & Thành phần INCI */}
-        <section className="rs-card divide-y divide-slate-100 overflow-hidden">
-          <div>
-            <button
-              type="button"
-              onClick={() => setDocsOpen((v) => !v)}
-              aria-expanded={docsOpen}
-              className="flex w-full items-center justify-between px-5 py-3.5 text-left text-sm font-bold text-slate-900 transition hover:bg-slate-50"
-            >
-              <span className="flex items-center gap-2">
-                <ShieldCheck className="size-4 text-jade-700" aria-hidden="true" />
-                Chứng từ người bán & Mã lô
-              </span>
-              <ChevronDown
-                className={cn('size-4 text-slate-400 transition', docsOpen && 'rotate-180')}
-                aria-hidden="true"
-              />
-            </button>
-            {docsOpen && (
-              <div className="space-y-2 border-t border-slate-100 bg-slate-50/50 px-5 py-4 text-xs text-slate-600">
-                <p>
-                  • <span className="font-semibold text-slate-800">Nguồn mua:</span>{' '}
-                  {product.retailer_source ?? 'Chưa khai báo'}
-                </p>
-                <p>
-                  • <span className="font-semibold text-slate-800">Mã lô (Batch Code):</span>{' '}
-                  <span className="font-mono font-bold text-slate-900">
-                    {product.batch_code_text ?? 'Chưa có'}
-                  </span>
-                </p>
-                <p>
-                  • <span className="font-semibold text-slate-800">Bảo vệ giao dịch:</span> Tiền được giữ trong Ví Escrow ReSkin, mở khóa 24h thẩm định hoặc bàn giao QR Handshake 0đ tại {product.meetup_area}.
-                </p>
-              </div>
-            )}
-          </div>
-
+        {/* Accordion Phân tích bảng thành phần INCI */}
+        <section className="rs-card overflow-hidden">
           <div>
             <button
               type="button"
@@ -529,7 +491,7 @@ export function ProductDetailView({
             >
               <span className="flex items-center gap-2">
                 <FlaskConical className="size-4 text-jade-700" aria-hidden="true" />
-                Phân tích bảng thành phần INCI đầy đủ ({product.inci_ingredients.length} chất)
+                Phân tích bảng thành phần đầy đủ
               </span>
               <ChevronDown
                 className={cn('size-4 text-slate-400 transition', inciOpen && 'rotate-180')}
@@ -561,7 +523,7 @@ export function ProductDetailView({
                           <span className="font-bold text-slate-900">{raw}</span>
                           {isBlacklisted && (
                             <span className="rs-chip border-rose-200 bg-rose-100 !py-0 text-[10px] text-rose-800">
-                              Trong Blacklist
+                              Thành phần cần tránh
                             </span>
                           )}
                           {entry?.isStrongActive && (
@@ -597,7 +559,7 @@ export function ProductDetailView({
               )}
             >
               <Heart className={cn('size-3.5', saved && 'fill-current')} aria-hidden="true" />
-              {saved ? 'Đã lưu' : 'Lưu Wishlist'}
+              {saved ? 'Đã lưu' : 'Lưu yêu thích'}
             </button>
 
             <Link
@@ -630,11 +592,11 @@ export function ProductDetailView({
             </button>
           </div>
 
-          {/* Trả giá nhanh -10% / -15% / -20% */}
+          {/* Đề xuất trả giá -10% / -15% / -20% */}
           <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3">
             <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-slate-700">
               <Percent className="size-3.5 text-jade-700" aria-hidden="true" />
-              Trả giá nhanh (Smart Offer — khóa tối đa -20%)
+              Đề xuất trả giá
             </p>
             <div className="grid grid-cols-3 gap-2">
               {smartOffers.map((opt) => (
@@ -657,7 +619,7 @@ export function ProductDetailView({
             Đặt mua bảo chứng · {formatVnd(product.price)}
           </Link>
           <p className="text-center text-[11px] text-slate-500">
-            Hỗ trợ QR Handshake 0đ ship tại {product.meetup_area} hoặc Giao hàng liên kết 16.000đ · Hoàn tiền 100% nếu sai mô tả
+            Hỗ trợ bàn giao trực tiếp qua mã QR miễn phí vận chuyển tại {product.meetup_area} hoặc giao hàng liên kết 16.000đ · Hoàn tiền 100% nếu sai mô tả
           </p>
         </section>
       </div>
@@ -667,7 +629,7 @@ export function ProductDetailView({
         open={zoomOpen}
         onClose={() => setZoomOpen(false)}
         title={`Kiểm chứng 3 điểm — ${tabs.find((t) => t.id === activeTab)?.label ?? ''}`}
-        description={`${product.brand} · ${product.title}`}
+        description={`${product.brand} · ${cleanTitle}`}
       >
         {renderStageVisual(true)}
       </Modal>

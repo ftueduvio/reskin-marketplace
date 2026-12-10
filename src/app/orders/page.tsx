@@ -37,9 +37,9 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
   return (
     <div className="animate-fade-up">
       <PageHeader
-        eyebrow="Giao dịch bảo chứng · Màn 08, 09 & 10"
-        title="Đơn hàng, QR Handshake & Ví Escrow"
-        description="Theo dõi tiến trình khóa tiền bảo chứng, quét mã QR bàn giao 0đ ship tại ĐH FTU, cửa sổ thẩm định 24 giờ, thương lượng Smart Offer và Trọng tài ReSkin."
+        eyebrow="Giao dịch bảo chứng"
+        title="Đơn hàng, Bàn giao mã QR & Ví bảo chứng"
+        description="Theo dõi tiến trình khóa tiền bảo chứng, bàn giao trực tiếp qua mã QR tại ĐH FTU, thời gian kiểm tra hàng 24 giờ và đề xuất trả giá."
       />
 
       <OrdersWorkbench

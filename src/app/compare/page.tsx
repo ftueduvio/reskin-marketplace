@@ -21,7 +21,7 @@ export default async function ComparePage() {
       <PageHeader
         eyebrow="Khám phá / So sánh sản phẩm"
         title="So sánh sản phẩm"
-        description="Đối chiếu 2–3 sản phẩm pass theo cột: độ tương thích làn da, cảnh báo xung đột routine, dung tích thực tế, thanh PAO và chứng từ Tích Xanh."
+        description="Đối chiếu 2–3 sản phẩm theo cột: độ hợp da, cảnh báo xung đột hoạt chất, dung tích thực tế, hạn mở nắp và chứng từ 3 mức an toàn."
         actions={
           <Link href="/" className="rs-btn-outline">
             <ArrowLeft className="size-4" aria-hidden="true" />

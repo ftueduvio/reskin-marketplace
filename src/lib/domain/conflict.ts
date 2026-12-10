@@ -64,6 +64,12 @@ function getGroupNames(
     .map((e) => e.canonicalName);
 }
 
+const USAGE_SLOT_VI: Record<UsageSlot, string> = {
+  AM: 'buổi sáng',
+  PM: 'buổi tối',
+  BOTH: 'buổi sáng và tối',
+};
+
 function slotsOverlap(a: UsageSlot, b: UsageSlot): boolean {
   if (a === 'BOTH' || b === 'BOTH') return true;
   return a === b;
@@ -137,9 +143,9 @@ export function detectRoutineConflicts(
         conflictingSlot: cabItem.usage_slot,
         targetActives,
         cabinetActives,
-        title: 'Xung đột mạnh: AHA/BHA + Retinoids',
-        warningMessage: `Sản phẩm này chứa ${targetActives.join(', ')}. Tủ đồ ${cabItem.usage_slot} của bạn đang dùng "${cabItem.product_name}" (${cabinetActives.join(', ')}). Dùng cùng buổi có thể gây kích ứng mạnh hoặc bỏng rát da.`,
-        recommendation: 'Nên dùng xen kẽ ngày (tối lẻ dùng AHA/BHA, tối chẵn dùng Retinol) hoặc tách riêng buổi sáng/tối.',
+        title: 'Xung đột mạnh: AHA/BHA và Retinoids',
+        warningMessage: `Sản phẩm này chứa ${targetActives.join(', ')}. Tủ đồ ${USAGE_SLOT_VI[cabItem.usage_slot]} của bạn đang dùng "${cabItem.product_name}" chứa ${cabinetActives.join(', ')}. Dùng cùng buổi có thể gây kích ứng mạnh hoặc bỏng rát da.`,
+        recommendation: 'Nên dùng xen kẽ ngày hoặc tách riêng buổi sáng và buổi tối.',
       });
     }
 
@@ -160,9 +166,9 @@ export function detectRoutineConflicts(
         conflictingSlot: cabItem.usage_slot,
         targetActives,
         cabinetActives,
-        title: 'Xung đột mạnh: Benzoyl Peroxide + Retinoids',
-        warningMessage: `${targetActives.join(', ')} và ${cabinetActives.join(', ')} (trong "${cabItem.product_name}") có thể oxy hóa làm vô hiệu hóa nhau và gây khô bong mạnh khi thoa cùng buổi.`,
-        recommendation: 'Tách Benzoyl Peroxide sang buổi sáng (kèm chống nắng) và giữ Retinoids ở buổi tối, hoặc dùng cách ngày.',
+        title: 'Xung đột mạnh: Benzoyl Peroxide và Retinoids',
+        warningMessage: `${targetActives.join(', ')} và ${cabinetActives.join(', ')} trong "${cabItem.product_name}" có thể oxy hóa làm giảm hiệu quả và gây khô bong mạnh khi thoa cùng buổi.`,
+        recommendation: 'Tách Benzoyl Peroxide sang buổi sáng kèm chống nắng và giữ Retinoids ở buổi tối, hoặc dùng cách ngày.',
       });
     }
 
@@ -187,8 +193,8 @@ export function detectRoutineConflicts(
         targetActives,
         cabinetActives,
         title: 'Cảnh báo lịch dùng: Retinoids vào buổi sáng',
-        warningMessage: `Retinoids dễ bị phân hủy dưới tia UV và làm da nhạy cảm ánh nắng khi kết hợp cùng routine buổi sáng ("${cabItem.product_name}").`,
-        recommendation: 'Chỉ sử dụng Retinoids vào buổi tối (PM) và thoa kem chống nắng SPF 50+ đầy đủ vào buổi sáng.',
+        warningMessage: `Retinoids dễ bị phân hủy dưới tia UV và làm da nhạy cảm ánh nắng khi kết hợp cùng sản phẩm buổi sáng "${cabItem.product_name}".`,
+        recommendation: 'Chỉ sử dụng Retinoids vào buổi tối và thoa kem chống nắng SPF 50+ đầy đủ vào buổi sáng.',
       });
     }
 
@@ -209,9 +215,9 @@ export function detectRoutineConflicts(
         conflictingSlot: cabItem.usage_slot,
         targetActives,
         cabinetActives,
-        title: 'Lưu ý kết hợp: Vitamin C + Niacinamide',
-        warningMessage: `Sản phẩm chứa ${targetActives.join(', ')} khi xếp lớp ngay với "${cabItem.product_name}" (${cabinetActives.join(', ')}) có thể gây ửng đỏ nhẹ ở làn da nhạy cảm do chênh lệch pH.`,
-        recommendation: 'Chờ cách nhau 15–20 phút giữa hai lớp hoặc tách Vitamin C dùng sáng (AM) và Niacinamide dùng tối (PM).',
+        title: 'Lưu ý kết hợp: Vitamin C và Niacinamide',
+        warningMessage: `Sản phẩm chứa ${targetActives.join(', ')} khi xếp lớp ngay với "${cabItem.product_name}" chứa ${cabinetActives.join(', ')} có thể gây ửng đỏ nhẹ ở làn da nhạy cảm do chênh lệch pH.`,
+        recommendation: 'Chờ cách nhau 15–20 phút giữa hai lớp hoặc tách Vitamin C dùng buổi sáng và Niacinamide dùng buổi tối.',
       });
     }
   }

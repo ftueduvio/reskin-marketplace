@@ -34,7 +34,7 @@ export function getOfflinePublicProfiles(): Record<string, PublicProfileRow> {
   return {
     [KHANH_LINH]: {
       id: KHANH_LINH,
-      full_name: 'Khánh Linh (FTU K62)',
+      full_name: 'Khánh Linh',
       avatar_url: 'https://i.pravatar.cc/160?img=32',
       campus_area: 'ĐH FTU',
       trust_score: 98,
@@ -53,7 +53,7 @@ export function getOfflinePublicProfiles(): Record<string, PublicProfileRow> {
     },
     [THAO_VY]: {
       id: THAO_VY,
-      full_name: 'Thảo Vy (FTU K61)',
+      full_name: 'Thảo Vy',
       avatar_url: 'https://i.pravatar.cc/160?img=25',
       campus_area: 'ĐH FTU',
       trust_score: 96,

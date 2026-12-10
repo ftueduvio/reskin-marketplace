@@ -66,6 +66,12 @@ const SKIN_TYPE_LABEL_VI: Record<SkinType, string> = {
   normal: 'da thường',
 };
 
+const UNDERTONE_LABEL_LOWER: Record<Exclude<ProductUndertone, 'None'>, string> = {
+  Cool: 'sắc độ da lạnh',
+  Warm: 'sắc độ da ấm',
+  Neutral: 'sắc độ da trung tính',
+};
+
 function clampScore(value: number, min = 0, max = 100): number {
   return Math.max(min, Math.min(max, Math.round(value)));
 }
@@ -181,7 +187,7 @@ export function evaluateCompatibility(
     hasRedFlag = true;
     score -= 35 + Math.min(20, (blacklistedHits.length - 1) * 10);
     warnings.push(
-      `Chứa thành phần trong Personal Blacklist của bạn: ${blacklistedHits.join(', ')}.`
+      `Chứa thành phần trong Danh sách thành phần cần tránh của bạn: ${blacklistedHits.join(', ')}.`
     );
   }
 
@@ -211,7 +217,7 @@ export function evaluateCompatibility(
       hasRedFlag = true;
       score -= 30 + Math.min(15, (irritationHits.length - 1) * 8);
       warnings.push(
-        `Chứa thành phần trùng tiền sử kích ứng (${irritationHits.join(', ')}).`
+        `Chứa thành phần trùng tiền sử kích ứng: ${irritationHits.join(', ')}.`
       );
     }
   }
@@ -222,19 +228,19 @@ export function evaluateCompatibility(
   if (isMakeup && product.undertone !== 'None' && digitalSkinId) {
     if (product.undertone === digitalSkinId.undertone) {
       score += 4;
-      matchedBenefits.push(`Khớp chuẩn tone da ${digitalSkinId.undertone} của bạn`);
+      matchedBenefits.push(`Khớp chuẩn ${UNDERTONE_LABEL_LOWER[digitalSkinId.undertone]} của bạn`);
     } else if (
       product.undertone === 'Neutral' ||
       digitalSkinId.undertone === 'Neutral'
     ) {
       score += 1;
-      matchedBenefits.push('Tone màu hài hòa, dễ dùng với nền da của bạn');
+      matchedBenefits.push('Sắc độ hài hòa, dễ dùng với nền da của bạn');
     } else {
       toneMismatch = true;
       hasRedFlag = true;
       score -= 34;
       warnings.push(
-        `Lệch tone màu: sản phẩm thuộc hệ #${product.undertone}Tone trong khi da bạn là ${digitalSkinId.undertone} tone.`
+        `Lệch sắc độ màu: sản phẩm thuộc ${UNDERTONE_LABEL_LOWER[product.undertone]} trong khi da bạn là ${UNDERTONE_LABEL_LOWER[digitalSkinId.undertone]}.`
       );
     }
   }
@@ -257,8 +263,8 @@ export function evaluateCompatibility(
         .join(', ');
       warnings.push(
         isSensitive
-          ? `Chứa hoạt chất mạnh (${activeNames}) trên nền da nhạy cảm — cần test vùng nhỏ và dùng tần suất thấp.`
-          : `Chứa hoạt chất đặc trị (${activeNames}) chưa có trong routine của bạn — nên làm quen từ từ 2–3 lần/tuần.`
+          ? `Chứa hoạt chất mạnh ${activeNames} trên nền da nhạy cảm — cần thử vùng nhỏ và dùng tần suất thấp.`
+          : `Chứa hoạt chất đặc trị ${activeNames} chưa có trong quy trình chăm sóc da của bạn — nên làm quen từ từ 2–3 lần mỗi tuần.`
       );
     }
   }
@@ -381,14 +387,14 @@ function buildWhyThisFitsYou(ctx: {
   if (ctx.tier === 'red') {
     const reasons: string[] = [];
     if (ctx.blacklistedHits.length > 0) {
-      reasons.push(`chứa ${ctx.blacklistedHits.join(', ')} nằm trong Personal Blacklist`);
+      reasons.push(`chứa ${ctx.blacklistedHits.join(', ')} nằm trong Danh sách thành phần cần tránh`);
     }
     if (ctx.irritationHits.length > 0) {
-      reasons.push(`trùng tiền sử kích ứng (${ctx.irritationHits.join(', ')})`);
+      reasons.push(`trùng tiền sử kích ứng: ${ctx.irritationHits.join(', ')}`);
     }
-    if (ctx.toneMismatch && ctx.digitalSkinId) {
+    if (ctx.toneMismatch && ctx.digitalSkinId && ctx.productUndertone !== 'None') {
       reasons.push(
-        `lệch tone màu (#${ctx.productUndertone}Tone so với da ${ctx.digitalSkinId.undertone})`
+        `lệch sắc độ màu giữa ${UNDERTONE_LABEL_LOWER[ctx.productUndertone]} và ${UNDERTONE_LABEL_LOWER[ctx.digitalSkinId.undertone]}`
       );
     }
     return `Không khuyến nghị cho ${skinLabel} vì ${reasons.join(' và ')}.`;
@@ -396,7 +402,7 @@ function buildWhyThisFitsYou(ctx: {
 
   if (ctx.tier === 'yellow') {
     const actives = ctx.strongActivesFound.join(', ');
-    return `Không chứa chất dị ứng nhưng có hoạt chất mạnh (${actives}) — phù hợp ${skinLabel} nếu bắt đầu từ tần suất thấp.`;
+    return `Không chứa chất gây kích ứng nhưng có hoạt chất mạnh ${actives} — phù hợp ${skinLabel} nếu bắt đầu từ tần suất thấp.`;
   }
 
   const topReasons = ctx.uniqueBenefits.slice(0, 2);

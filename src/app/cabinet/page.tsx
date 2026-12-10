@@ -4,7 +4,7 @@ import { CosmeticCabinetView } from '@/components/skin-tech/CosmeticCabinetView'
 import { getCabinetData } from '@/lib/data/cabinet';
 import { getSimulatedReferenceDateIso } from '@/lib/simulation-state';
 
-export const metadata: Metadata = { title: 'Tủ đồ da' };
+export const metadata: Metadata = { title: 'Tủ đồ sản phẩm của bạn' };
 
 export default async function CabinetPage() {
   const [cabinet, referenceDate] = await Promise.all([
@@ -15,9 +15,9 @@ export default async function CabinetPage() {
   return (
     <div className="animate-fade-up">
       <PageHeader
-        eyebrow="Tủ đồ da · My Cosmetic Cabinet"
-        title="Tủ đồ mỹ phẩm cá nhân"
-        description="Theo dõi hạn mở nắp (PAO), phản ứng của da và danh sách chất cần tránh để ReSkin chấm điểm hợp da chính xác."
+        eyebrow="Tủ đồ sản phẩm của bạn"
+        title="Tủ đồ sản phẩm của bạn"
+        description="Theo dõi hạn mở nắp, phản ứng của da và danh sách thành phần cần tránh để ReSkin chấm điểm độ hợp da chính xác."
       />
       <CosmeticCabinetView
         items={cabinet.items}

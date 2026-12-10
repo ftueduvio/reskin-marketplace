@@ -43,7 +43,7 @@ const createProductSchema = z.object({
   undertone: z.enum(['Cool', 'Warm', 'Neutral', 'None']).default('None'),
   inci_ingredients: z
     .array(z.string().trim().min(1).max(150))
-    .min(1, 'Cần ít nhất 1 thành phần INCI để chấm điểm hợp da.')
+    .min(1, 'Cần ít nhất 1 thành phần mỹ phẩm để chấm điểm độ hợp da.')
     .max(80),
   key_highlights: z.array(z.string().trim().min(1).max(80)).max(6).default([]),
   price: z
@@ -223,8 +223,8 @@ export async function createProductListingAction(
         ok: true,
         data: { id: data.id, is_verified: data.is_verified, persisted: true },
         message: data.is_verified
-          ? 'Đăng bán thành công với Tích Xanh 3 Điểm! Hệ thống đã tự động báo cho người đang săn sản phẩm này.'
-          : 'Đăng bán thành công! Bổ sung hóa đơn Mall & mã lô để nhận Tích Xanh 3 Điểm.',
+          ? 'Đăng bán thành công với 3 mức an toàn! Hệ thống đã tự động báo cho người đang săn sản phẩm này.'
+          : 'Đăng bán thành công! Bổ sung hóa đơn chính hãng và mã lô để nhận 3 mức an toàn.',
       };
     } catch (error) {
       return {
@@ -280,7 +280,7 @@ export async function createProductListingAction(
     ok: true,
     data: { id: newProduct.id, is_verified: isVerified, persisted: false },
     message: isVerified
-      ? 'Đã đăng bài với Tích Xanh 3 Điểm (chế độ xem trước ngoại tuyến).'
+      ? 'Đã đăng bài với 3 mức an toàn (chế độ xem trước ngoại tuyến).'
       : 'Đã đăng bài sản phẩm (chế độ xem trước ngoại tuyến).',
   };
 }
@@ -357,7 +357,7 @@ export async function createWatchlistAction(
         .single();
 
       if (error || !data) {
-        return { ok: false, error: getSupabaseErrorMessage(error, 'Không thể tạo Watchlist.') };
+        return { ok: false, error: getSupabaseErrorMessage(error, 'Không thể tạo thông báo săn hàng.') };
       }
 
       revalidatePath('/saved');
@@ -365,10 +365,10 @@ export async function createWatchlistAction(
       return {
         ok: true,
         data: { watchlist: data, persisted: true },
-        message: 'Đã bật Watchlist săn hàng! ReSkin sẽ báo ngay khi có bài đăng khớp điều kiện.',
+        message: 'Đã bật thông báo săn hàng! ReSkin sẽ báo ngay khi có bài đăng khớp điều kiện.',
       };
     } catch (error) {
-      return { ok: false, error: getSupabaseErrorMessage(error, 'Không thể tạo Watchlist.') };
+      return { ok: false, error: getSupabaseErrorMessage(error, 'Không thể tạo thông báo săn hàng.') };
     }
   }
 
@@ -394,7 +394,7 @@ export async function createWatchlistAction(
   return {
     ok: true,
     data: { watchlist: newWatchlist, persisted: false },
-    message: 'Đã tạo Watchlist săn hàng (chế độ xem trước ngoại tuyến).',
+    message: 'Đã tạo thông báo săn hàng.',
   };
 }
 
@@ -402,7 +402,7 @@ export async function toggleWatchlistAction(
   id: string,
   isActive: boolean
 ): Promise<ActionResult<{ id: string; is_active: boolean }>> {
-  const parsed = z.string().uuid('Mã Watchlist không hợp lệ.').safeParse(id);
+  const parsed = z.string().uuid('Mã thông báo săn hàng không hợp lệ.').safeParse(id);
   if (!parsed.success) {
     return { ok: false, error: firstIssue(parsed.error) };
   }
@@ -419,17 +419,17 @@ export async function toggleWatchlistAction(
         .eq('user_id', user.id);
 
       if (error) {
-        return { ok: false, error: getSupabaseErrorMessage(error, 'Không thể cập nhật Watchlist.') };
+        return { ok: false, error: getSupabaseErrorMessage(error, 'Không thể cập nhật thông báo săn hàng.') };
       }
 
       revalidatePath('/saved');
       return {
         ok: true,
         data: { id: parsed.data, is_active: isActive },
-        message: isActive ? 'Đã bật lại thông báo Watchlist.' : 'Đã tạm tắt Watchlist.',
+        message: isActive ? 'Đã bật lại thông báo săn hàng.' : 'Đã tạm tắt thông báo săn hàng.',
       };
     } catch (error) {
-      return { ok: false, error: getSupabaseErrorMessage(error, 'Không thể cập nhật Watchlist.') };
+      return { ok: false, error: getSupabaseErrorMessage(error, 'Không thể cập nhật thông báo săn hàng.') };
     }
   }
 
@@ -445,12 +445,12 @@ export async function toggleWatchlistAction(
   return {
     ok: true,
     data: { id: parsed.data, is_active: isActive },
-    message: isActive ? 'Đã bật lại thông báo Watchlist.' : 'Đã tạm tắt Watchlist.',
+    message: isActive ? 'Đã bật lại thông báo săn hàng.' : 'Đã tạm tắt thông báo săn hàng.',
   };
 }
 
 export async function deleteWatchlistAction(id: string): Promise<ActionResult<{ id: string }>> {
-  const parsed = z.string().uuid('Mã Watchlist không hợp lệ.').safeParse(id);
+  const parsed = z.string().uuid('Mã thông báo săn hàng không hợp lệ.').safeParse(id);
   if (!parsed.success) {
     return { ok: false, error: firstIssue(parsed.error) };
   }
@@ -467,13 +467,13 @@ export async function deleteWatchlistAction(id: string): Promise<ActionResult<{ 
         .eq('user_id', user.id);
 
       if (error) {
-        return { ok: false, error: getSupabaseErrorMessage(error, 'Không thể xóa Watchlist.') };
+        return { ok: false, error: getSupabaseErrorMessage(error, 'Không thể xóa thông báo săn hàng.') };
       }
 
       revalidatePath('/saved');
-      return { ok: true, data: { id: parsed.data }, message: 'Đã xóa Watchlist.' };
+      return { ok: true, data: { id: parsed.data }, message: 'Đã xóa thông báo săn hàng.' };
     } catch (error) {
-      return { ok: false, error: getSupabaseErrorMessage(error, 'Không thể xóa Watchlist.') };
+      return { ok: false, error: getSupabaseErrorMessage(error, 'Không thể xóa thông báo săn hàng.') };
     }
   }
 
@@ -488,7 +488,7 @@ export async function deleteWatchlistAction(id: string): Promise<ActionResult<{ 
   );
   revalidatePath('/saved');
 
-  return { ok: true, data: { id: parsed.data }, message: 'Đã xóa Watchlist.' };
+  return { ok: true, data: { id: parsed.data }, message: 'Đã xóa thông báo săn hàng.' };
 }
 
 // -------------------------------------------------------------------------------------

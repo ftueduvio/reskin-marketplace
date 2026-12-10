@@ -4,11 +4,13 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { ProductDetailView } from '@/components/marketplace/ProductDetailView';
 import { getCabinetData } from '@/lib/data/cabinet';
+import { getActiveDemoUser } from '@/lib/demo-session';
 import { getProductDetailById, getSavedProductIds } from '@/lib/data/marketplace';
 import { evaluateCompatibility } from '@/lib/domain/compatibility';
 import { detectRoutineConflicts } from '@/lib/domain/conflict';
 import { calculatePaoStatus } from '@/lib/domain/pao';
 import { getSimulatedReferenceDateIso } from '@/lib/simulation-state';
+import { formatProductTitle } from '@/lib/utils';
 
 interface ProductPageProps {
   readonly params: Promise<{ id: string }>;
@@ -18,21 +20,21 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   const { id } = await params;
   const { product } = await getProductDetailById(id);
   if (!product) return { title: 'Không tìm thấy sản phẩm' };
-  return { title: `${product.brand} ${product.title}` };
+  return { title: `${product.brand} ${formatProductTitle(product.title)}` };
 }
 
 export default async function ProductDetailPage({ params }: ProductPageProps) {
-  const { id } = await params;
-  const [{ product }, cabinet] = await Promise.all([getProductDetailById(id), getCabinetData()]);
+  const [{ id }, activeUser] = await Promise.all([params, getActiveDemoUser()]);
+  const [{ product }, cabinet, savedIds, referenceDate] = await Promise.all([
+    getProductDetailById(id),
+    getCabinetData(),
+    getSavedProductIds(activeUser.id),
+    getSimulatedReferenceDateIso(),
+  ]);
 
   if (!product) {
     notFound();
   }
-
-  const [savedIds, referenceDate] = await Promise.all([
-    getSavedProductIds(cabinet.userId),
-    getSimulatedReferenceDateIso(),
-  ]);
 
   const compatibility = evaluateCompatibility(product, cabinet.skinId, cabinet.blacklist);
   const conflicts = detectRoutineConflicts(product, cabinet.items);

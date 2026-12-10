@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { cache } from 'react';
 import type {
   DigitalSkinId,
   UserAllergenBlacklistRow,
@@ -18,8 +19,8 @@ export interface CabinetData {
   readonly blacklist: UserAllergenBlacklistRow[];
 }
 
-/** Tải tủ đồ + Personal Blacklist của demo user hiện tại (2 truy vấn song song, không N+1). */
-export async function getCabinetData(): Promise<CabinetData> {
+/** Tải tủ đồ + Danh sách thành phần cần tránh của người dùng hiện tại (cache theo request & 2 truy vấn song song). */
+export const getCabinetData = cache(async (): Promise<CabinetData> => {
   const viewer = await getViewer();
   const base = {
     userId: viewer.user.id,
@@ -57,4 +58,4 @@ export async function getCabinetData(): Promise<CabinetData> {
     items: getOfflineCabinet(viewer.user.id, now),
     blacklist: getOfflineBlacklist(viewer.user.id, now),
   };
-}
+});

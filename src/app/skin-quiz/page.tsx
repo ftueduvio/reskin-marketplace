@@ -32,7 +32,7 @@ export default async function SkinQuizPage() {
           </span>
         </div>
         <p className="mt-2 text-xs font-medium text-slate-500">
-          Cá nhân hóa điểm hợp da và lọc kích ứng theo Digital Skin ID của riêng bạn
+          Cá nhân hóa độ hợp da và lọc kích ứng theo Hồ sơ cơ địa da của riêng bạn
         </p>
       </header>
 

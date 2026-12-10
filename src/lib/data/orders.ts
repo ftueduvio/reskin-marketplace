@@ -11,6 +11,7 @@ import type {
   WalletTransactionRow,
 } from '@/types/database';
 import { createAdminClient } from '@/lib/supabase/server';
+import { formatSellerName } from '@/lib/utils';
 import { getViewer } from './viewer';
 import { getMarketplaceProducts, getProductDetailById, type MarketplaceProduct } from './marketplace';
 import { getOfflineEscrowStore } from './offline-escrow-store';
@@ -46,7 +47,6 @@ export interface CheckoutContextData {
   readonly product: MarketplaceProduct | null;
   readonly buyerId: string;
   readonly buyerName: string;
-  readonly buyerEmail: string | null;
   readonly walletBalance: number;
   readonly escrowHeldBalance: number;
   readonly voucherBannedUntil: string | null;
@@ -79,7 +79,6 @@ export async function getCheckoutContext(productId: string): Promise<CheckoutCon
     product,
     buyerId: viewer.user.id,
     buyerName: viewer.profile.full_name || viewer.user.fullName,
-    buyerEmail: viewer.authEmail,
     walletBalance: viewer.profile.wallet_balance,
     escrowHeldBalance: viewer.profile.escrow_held_balance,
     voucherBannedUntil: viewer.profile.voucher_banned_until,
@@ -160,7 +159,10 @@ export async function getOrdersWorkbenchData(): Promise<OrdersWorkbenchData> {
 
       const profilesById: Record<string, Pick<PublicProfileRow, 'id' | 'full_name' | 'campus_area' | 'trust_score'>> = {};
       for (const p of profilesRes.data ?? []) {
-        profilesById[p.id] = p;
+        profilesById[p.id] = {
+          ...p,
+          full_name: formatSellerName(p.full_name),
+        };
       }
 
       const enriched: EnrichedOrder[] = rawOrders.map((o) => ({
@@ -203,7 +205,7 @@ export async function getOrdersWorkbenchData(): Promise<OrdersWorkbenchData> {
     const liveP = store.profiles.get(id);
     profilesById[id] = {
       id,
-      full_name: liveP?.full_name ?? pub.full_name,
+      full_name: formatSellerName(liveP?.full_name ?? pub.full_name),
       campus_area: liveP?.campus_area ?? pub.campus_area,
       trust_score: liveP?.trust_score ?? pub.trust_score,
     };
@@ -212,7 +214,7 @@ export async function getOrdersWorkbenchData(): Promise<OrdersWorkbenchData> {
     if (!profilesById[id]) {
       profilesById[id] = {
         id,
-        full_name: liveP.full_name,
+        full_name: formatSellerName(liveP.full_name),
         campus_area: liveP.campus_area,
         trust_score: liveP.trust_score,
       };

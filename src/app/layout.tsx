@@ -9,7 +9,7 @@ import { CompareProvider } from '@/components/marketplace/CompareContext';
 import { StickyCompareTray } from '@/components/marketplace/StickyCompareTray';
 import { getCompactCatalog } from '@/lib/data/marketplace';
 import { getViewer } from '@/lib/data/viewer';
-import { SKIN_TYPE_LABEL } from '@/lib/skin-profile-options';
+import { SKIN_TYPE_LABEL, UNDERTONE_LABEL_VI } from '@/lib/skin-profile-options';
 import './globals.css';
 
 const beVietnam = Be_Vietnam_Pro({
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     template: '%s · ReSkin',
   },
   description:
-    'ReSkin là sàn giao dịch mỹ phẩm đã qua sử dụng cho sinh viên: chấm điểm hợp da theo Digital Skin ID, xác thực 3 điểm và ví bảo chứng Escrow.',
+    'ReSkin là sàn giao dịch mỹ phẩm đã qua sử dụng cho sinh viên: chấm điểm độ hợp da theo Hồ sơ cơ địa da, xác thực 3 điểm và Ví bảo chứng.',
 };
 
 export const viewport: Viewport = {
@@ -41,7 +41,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   ]);
 
   const skinSummary = viewer.profile.digital_skin_id
-    ? `${SKIN_TYPE_LABEL[viewer.profile.digital_skin_id.skin_type]} · ${viewer.profile.digital_skin_id.undertone}`
+    ? `${SKIN_TYPE_LABEL[viewer.profile.digital_skin_id.skin_type]} · ${UNDERTONE_LABEL_VI[viewer.profile.digital_skin_id.undertone]}`
     : 'Chưa khảo sát';
 
   return (
@@ -52,6 +52,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             navbar={<Navbar />}
             offlineBanner={<OfflineBanner />}
             footer={<Footer />}
+            initialAuthenticated={viewer.isAuthenticated}
+            initialHasSkinId={viewer.profile.digital_skin_id !== null}
             floatingWidgets={
               <>
                 <StickyCompareTray />

@@ -5,6 +5,7 @@ import {
   type ScoredMarketplaceItem,
 } from '@/components/marketplace/ExploreMarketplace';
 import { getCabinetData } from '@/lib/data/cabinet';
+import { getActiveDemoUser } from '@/lib/demo-session';
 import { getMarketplaceProducts, getSavedProductIds } from '@/lib/data/marketplace';
 import { getViewer } from '@/lib/data/viewer';
 import { scoreProductsForUser } from '@/lib/domain/compatibility';
@@ -15,15 +16,16 @@ interface HomePageProps {
 }
 
 export default async function HomePage({ searchParams }: HomePageProps) {
-  const [{ q }, { products }, cabinet, viewer, referenceDate] = await Promise.all([
+  const activeUser = await getActiveDemoUser();
+  const [{ q }, { products }, cabinet, viewer, referenceDate, savedIds] = await Promise.all([
     searchParams,
     getMarketplaceProducts(),
     getCabinetData(),
     getViewer(),
     getSimulatedReferenceDateIso(),
+    getSavedProductIds(activeUser.id),
   ]);
 
-  const savedIds = await getSavedProductIds(cabinet.userId);
   const query = (Array.isArray(q) ? q[0] : q)?.trim() ?? '';
 
   // Chấm điểm toàn bộ danh sách 1 lần duy nhất trong bộ nhớ (0ms latency, không N+1 query)
@@ -40,7 +42,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
     >
       <div className="animate-fade-up">
         <PageHeader
-          eyebrow="Khám phá · Skin-Tech Marketplace"
+          eyebrow="Khám phá"
           title={query ? `Kết quả cho “${query}”` : 'Khám phá mỹ phẩm hợp da'}
         />
 

@@ -42,7 +42,7 @@ import {
   verifyQrHandshakeAction,
 } from '@/actions/escrow';
 import { calculateSmartOfferPrices } from '@/lib/domain/escrow';
-import { cn, formatVnd } from '@/lib/utils';
+import { cn, formatProductTitle, formatVnd } from '@/lib/utils';
 import { Modal } from '@/components/ui/Modal';
 import { ProductThumbnail } from '@/components/marketplace/ProductThumbnail';
 import { ArbitrationPanel } from './ArbitrationPanel';
@@ -61,59 +61,59 @@ export type FilterTab = 'all' | 'locked' | 'inspection' | 'disputed' | 'complete
 
 const FILTER_TABS: readonly { id: FilterTab; label: string }[] = [
   { id: 'all', label: 'Tất cả' },
-  { id: 'locked', label: 'Đang khóa Escrow' },
-  { id: 'inspection', label: 'Thẩm định 24h' },
+  { id: 'locked', label: 'Đang tạm giữ' },
+  { id: 'inspection', label: 'Kiểm tra 24h' },
   { id: 'disputed', label: 'Tranh chấp' },
   { id: 'completed', label: 'Hoàn tất' },
 ];
 
 const STATUS_META: Record<OrderStatus, { label: string; tone: string }> = {
-  escrow_locked: { label: 'Đã khóa Escrow', tone: 'border-jade-200 bg-jade-50 text-jade-800' },
+  escrow_locked: { label: 'Đã khóa bảo chứng', tone: 'border-jade-200 bg-jade-50 text-jade-800' },
   shipping: { label: 'Đang giao hàng', tone: 'border-sky-200 bg-sky-50 text-sky-800' },
-  meetup_scheduled: { label: 'Chờ QR Handshake', tone: 'border-forest-200 bg-forest-50 text-forest-900' },
-  inspection_24h: { label: 'Thẩm định 24h', tone: 'border-amber-200 bg-amber-50 text-amber-900' },
+  meetup_scheduled: { label: 'Chờ bàn giao mã QR', tone: 'border-forest-200 bg-forest-50 text-forest-900' },
+  inspection_24h: { label: 'Kiểm tra 24h', tone: 'border-amber-200 bg-amber-50 text-amber-900' },
   completed: { label: 'Đã giải ngân', tone: 'border-emerald-200 bg-emerald-50 text-emerald-800' },
   disputed: { label: 'Đang tranh chấp', tone: 'border-rose-200 bg-rose-50 text-rose-700' },
   refunded: { label: 'Đã hoàn tiền', tone: 'border-slate-200 bg-slate-100 text-slate-600' },
 };
 
 const BUYER_QUICK_TEMPLATES = [
-  'Ship nội thành Hà Nội được không bạn? Phí 16k đúng không?',
-  'Có thể gặp trực tiếp QR Handshake ở cổng FTU lúc 12h không?',
-  'Cho mình xem thêm ảnh soi đèn flash / mã lô được không?',
-  'Mình gửi đề xuất trả giá nhanh, bạn xem có OK không nhé!',
-  'OK mình chốt đơn qua Ví Escrow ReSkin luôn nhé!',
+  'Giao nội thành Hà Nội phí 16k đúng không bạn?',
+  'Có thể bàn giao trực tiếp qua mã QR ở cổng FTU lúc 12h không?',
+  'Cho mình xem thêm ảnh soi đèn flash và mã lô sản xuất được không?',
+  'Mình gửi đề xuất trả giá, bạn xem có phù hợp không nhé!',
+  'Mình đặt mua qua Ví bảo chứng ReSkin luôn nhé!',
 ] as const;
 
 const SELLER_QUICK_TEMPLATES = [
-  'Ship liên kết toàn Hà Nội phí 16k (đã gồm bảo chứng 24h) nha bạn.',
+  'Giao hàng liên kết toàn Hà Nội phí 16k kèm 24h kiểm tra hàng nha bạn.',
   'Mình rảnh hôm nay từ 12h–14h ở sảnh Thư viện ĐH FTU nhé!',
-  'Đang có bạn hỏi món này, bạn chốt sớm qua Ví Escrow để giữ slot nha.',
+  'Đang có bạn hỏi món này, bạn chốt sớm qua Ví bảo chứng để giữ hàng nha.',
   'Đã thấy tiền khóa bảo chứng an toàn. Mình đang đóng gói kỹ 5 lớp!',
 ] as const;
 
 const REVIEW_TAG_OPTIONS = [
   '#HàngĐúngMôTả',
   '#GóiKỹ5Lớp',
-  '#ChuẩnBillMall',
+  '#ChuẩnHóaĐơn',
   '#GiaoĐúngHẹnFTU',
 ] as const;
 
 const OBJECTIVE_DISPUTE_REASONS: readonly { code: DisputeReasonCode; label: string; hint: string }[] = [
   {
     code: 'broken_leaking',
-    label: 'Hàng vỡ / rò rỉ do vận chuyển',
+    label: 'Hàng vỡ hoặc rò rỉ do vận chuyển',
     hint: 'Lỗi khách quan kiểm chứng được qua ảnh mở hộp.',
   },
   {
     code: 'fake_batch_mismatch',
-    label: 'Batch code không khớp hóa đơn (nghi hàng giả)',
-    hint: 'Mã lô dưới đáy chai sai khác so với hóa đơn Mall người bán đăng.',
+    label: 'Mã lô sản xuất không khớp hóa đơn',
+    hint: 'Mã lô dưới đáy chai sai khác so với hóa đơn chính hãng người bán đăng.',
   },
   {
     code: 'volume_deficit_30',
-    label: 'Dung tích thực tế hụt >30% so với ảnh soi đèn flash',
-    hint: 'So sánh trực tiếp ảnh soi flash khi nhận hàng với ảnh niêm yết.',
+    label: 'Dung tích thực tế hụt hơn 30% so với ảnh soi đèn flash',
+    hint: 'So sánh trực tiếp ảnh soi đèn flash khi nhận hàng với ảnh niêm yết.',
   },
 ];
 
@@ -223,7 +223,7 @@ export function OrdersWorkbench({
   const [chatFilteredAlert, setChatFilteredAlert] = useState(false);
   const [disputeReason, setDisputeReason] = useState<DisputeReasonCode>('volume_deficit_30');
   const [disputeDesc, setDisputeDesc] = useState('');
-  const [selectedReviewTags, setSelectedReviewTags] = useState<string[]>(['#HàngĐúngMôTả', '#ChuẩnBillMall']);
+  const [selectedReviewTags, setSelectedReviewTags] = useState<string[]>(['#HàngĐúngMôTả', '#ChuẩnHóaĐơn']);
   const [reviewComment, setReviewComment] = useState('');
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
@@ -426,10 +426,10 @@ export function OrdersWorkbench({
         >
           <Wallet className="size-4 text-jade-700" aria-hidden="true" />
           <span>
-            Ví Escrow: <strong className="tabular-nums">{formatVnd(data.walletBalance)}</strong>
+            Ví bảo chứng: <strong className="tabular-nums">{formatVnd(data.walletBalance)}</strong>
             {data.escrowHeldBalance > 0 && (
               <span className="ml-1.5 rounded-md bg-amber-100 px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-amber-900">
-                Khóa {formatVnd(data.escrowHeldBalance)}
+                Tạm giữ {formatVnd(data.escrowHeldBalance)}
               </span>
             )}
           </span>
@@ -491,11 +491,11 @@ export function OrdersWorkbench({
                     </span>
                   </div>
                   <p className="mt-1 truncate text-xs font-bold text-slate-900">
-                    {order.product?.title ?? 'Đơn mỹ phẩm'}
+                    {order.product ? formatProductTitle(order.product.title) : 'Đơn mỹ phẩm'}
                   </p>
                   <p className="mt-0.5 text-[11px] font-semibold tabular-nums text-slate-500">
                     {formatVnd(order.escrow_total)} ·{' '}
-                    {order.delivery_method === 'qr_handshake' ? 'QR 0đ ship' : 'Giao hàng 16k'}
+                    {order.delivery_method === 'qr_handshake' ? 'Bàn giao mã QR' : 'Giao hàng 16k'}
                   </p>
                 </div>
               </button>
@@ -516,7 +516,7 @@ export function OrdersWorkbench({
                   {selectedOrder.product && (
                     <ProductThumbnail
                       src={selectedOrder.product.cover_photo_url}
-                      alt={selectedOrder.product.title}
+                      alt={formatProductTitle(selectedOrder.product.title)}
                       brand={selectedOrder.product.brand}
                       categorySlug={selectedOrder.product.category_slug}
                       productCategory={selectedOrder.product.product_category}
@@ -533,7 +533,9 @@ export function OrdersWorkbench({
                       </span>
                     </div>
                     <p className="mt-0.5 text-sm font-bold text-slate-900">
-                      {selectedOrder.product?.title ?? 'Sản phẩm mỹ phẩm'}
+                      {selectedOrder.product
+                        ? formatProductTitle(selectedOrder.product.title)
+                        : 'Sản phẩm mỹ phẩm'}
                     </p>
                     <p className="text-xs text-slate-500">
                       Mua: <strong>{selectedOrder.buyerName}</strong> · Bán:{' '}
@@ -543,16 +545,16 @@ export function OrdersWorkbench({
                 </div>
 
                 <div className="text-right">
-                  <p className="text-[11px] uppercase tracking-wider text-slate-400">Khóa Escrow</p>
+                  <p className="text-[11px] uppercase tracking-wider text-slate-400">Tiền bảo chứng</p>
                   <p className="text-xl font-extrabold tabular-nums text-forest-900">
                     {formatVnd(selectedOrder.escrow_total)}
                   </p>
                 </div>
               </div>
 
-              {/* Thanh tiến trình 4 bước (Màn 09) */}
+              {/* Thanh tiến trình 4 bước */}
               <ol className="grid grid-cols-4 gap-2" aria-label="Tiến trình giao dịch">
-                {['Khóa Escrow', 'Giao nhận', 'Thẩm định 24h', 'Giải ngân'].map((label, idx) => {
+                {['Khóa tiền', 'Giao nhận', 'Kiểm tra 24h', 'Giải ngân'].map((label, idx) => {
                   const stepNum = idx + 1;
                   const currentStep = getStepIndex(selectedOrder.status);
                   const done = currentStep > stepNum || selectedOrder.status === 'completed';
@@ -581,7 +583,7 @@ export function OrdersWorkbench({
                   <div className="space-y-4 rounded-2xl border border-jade-200 bg-gradient-to-br from-jade-50/70 to-forest-50/70 p-5">
                     <div className="flex items-center gap-2 text-sm font-extrabold text-forest-900">
                       <QrCode className="size-5 text-jade-700" aria-hidden="true" />
-                      Bàn giao trực tiếp QR Handshake (0đ ship)
+                      Bàn giao trực tiếp qua mã QR
                     </div>
                     <p className="text-xs text-slate-600">
                       Điểm hẹn: <strong className="text-slate-900">{selectedOrder.meetup_location}</strong>
@@ -598,21 +600,20 @@ export function OrdersWorkbench({
                             {(selectedOrder.qr_handshake_token ?? '------').slice(-6)}
                           </p>
                           <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
-                            Kiểm tra đúng sản phẩm tại điểm hẹn, sau đó đưa mã này cho người bán nhập/quét để giải ngân ngay. (Gợi ý demo: chuyển vai sang{' '}
-                            <strong>{selectedOrder.sellerName}</strong> trên Navbar để nhập mã này!)
+                            Kiểm tra đúng sản phẩm tại điểm hẹn, sau đó đưa mã này cho người bán quét hoặc nhập để giải ngân ngay.
                           </p>
                         </div>
                       </div>
                     ) : (
                       <div className="space-y-3 rounded-2xl border border-white bg-white p-4 shadow-xs">
                         <p className="text-xs font-bold text-slate-800">
-                          Vai Người bán: Nhập mã xác nhận 6 số từ màn hình người mua để nhận tiền ngay
+                          Nhập mã xác nhận 6 số từ màn hình người mua để nhận tiền ngay
                         </p>
                         <div className="flex flex-col gap-2 sm:flex-row">
                           <input
                             value={qrInput}
                             onChange={(e) => setQrInput(e.target.value.toUpperCase())}
-                            placeholder="Nhập mã 6 ký tự (vd: 482916)"
+                            placeholder="Nhập mã xác nhận 6 số"
                             className="rs-input font-mono text-base font-bold tracking-widest uppercase sm:flex-1"
                           />
                           <button
@@ -694,13 +695,13 @@ export function OrdersWorkbench({
                           className="rs-btn-accent"
                         >
                           <CheckCircle2 className="size-4" aria-hidden="true" />
-                          Xác nhận đã giao (Mở 24h thẩm định)
+                          Xác nhận đã nhận hàng
                         </button>
                       )}
                       {selectedOrder.status === 'escrow_locked' &&
                         selectedOrder.buyer_id === data.activeUserId && (
-                          <p className="text-xs italic text-slate-500">
-                            Gợi ý demo: Chuyển vai trên Navbar sang <strong>{selectedOrder.sellerName}</strong> để bấm “Xác nhận gửi hàng”.
+                          <p className="text-xs text-slate-500">
+                            Đơn hàng đang chờ <strong>{selectedOrder.sellerName}</strong> xác nhận gửi hàng.
                           </p>
                         )}
                     </div>
@@ -715,10 +716,10 @@ export function OrdersWorkbench({
                       <Clock className="size-5 text-amber-700" aria-hidden="true" />
                       <div>
                         <p className="text-sm font-extrabold text-amber-950">
-                          Cửa sổ thẩm định 24 giờ đang mở
+                          Thời gian kiểm tra hàng 24 giờ đang mở
                         </p>
                         <p className="text-xs text-amber-900/80">
-                          Đối chiếu batch code, mùi hương, kết cấu và soi đèn flash dung tích trước khi giải ngân.
+                          Đối chiếu mã lô sản xuất, mùi hương, kết cấu và soi đèn flash dung tích trước khi giải ngân.
                         </p>
                       </div>
                     </div>
@@ -758,7 +759,7 @@ export function OrdersWorkbench({
                       className="rs-btn-outline rs-btn-sm border-amber-300 bg-white text-amber-900 hover:bg-amber-100"
                     >
                       <FastForward className="size-3.5" aria-hidden="true" />
-                      Tua nhanh hết 24h (Demo)
+                      Hoàn tất ngay thời gian kiểm tra
                     </button>
                   </div>
                 </div>
@@ -809,7 +810,7 @@ export function OrdersWorkbench({
                         <input
                           value={reviewComment}
                           onChange={(e) => setReviewComment(e.target.value)}
-                          placeholder="Nhận xét ngắn (tùy chọn)..."
+                          placeholder="Nhập nhận xét của bạn..."
                           className="rs-input !py-2 text-xs"
                         />
                         <button
@@ -881,7 +882,7 @@ export function OrdersWorkbench({
               </span>
               <h2 className="text-base font-extrabold text-slate-900">Chưa có đơn hàng bảo chứng nào</h2>
               <p className="max-w-sm text-xs leading-relaxed text-slate-500">
-                Bạn có thể thương lượng giá nhanh (-10% / -15% / -20%) ở khung Chat bên phải hoặc chọn một sản phẩm trên sàn để đặt mua bảo chứng Escrow.
+                Bạn có thể gửi đề xuất trả giá ở khung trò chuyện bên phải hoặc chọn một sản phẩm trên sàn để đặt mua qua Ví bảo chứng.
               </p>
               <Link href="/" className="rs-btn-primary">
                 Khám phá mỹ phẩm ngay
@@ -890,18 +891,17 @@ export function OrdersWorkbench({
           )}
         </div>
 
-        {/* ================= CỘT PHẢI: KHUNG CHAT REALTIME & SMART OFFER ================= */}
-        <section className="rs-card flex flex-col overflow-hidden" aria-label="Chat giao dịch & Smart Offer">
+        {/* ================= CỘT PHẢI: KHUNG TRÒ CHUYỆN & ĐỀ XUẤT TRẢ GIÁ ================= */}
+        <section className="rs-card flex flex-col overflow-hidden" aria-label="Trò chuyện và đề xuất trả giá">
           {/* Header sản phẩm đang trao đổi */}
           <div className="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-4 py-3">
             <div className="flex min-w-0 items-center gap-2.5">
               <MessageCircle className="size-4 shrink-0 text-jade-700" aria-hidden="true" />
               <div className="min-w-0">
                 <p className="truncate text-xs font-extrabold text-slate-900">
-                  {chatProduct ? `${chatProduct.brand} · ${chatProduct.title}` : 'Chat bảo chứng ReSkin'}
-                </p>
-                <p className="text-[11px] text-slate-500">
-                  AI tự lọc & che SĐT / Zalo / Facebook để chống giao dịch chui
+                  {chatProduct
+                    ? `${chatProduct.brand} · ${formatProductTitle(chatProduct.title)}`
+                    : 'Chat bảo chứng ReSkin'}
                 </p>
               </div>
             </div>
@@ -916,7 +916,7 @@ export function OrdersWorkbench({
           <div className="max-h-[380px] min-h-[260px] flex-1 space-y-3 overflow-y-auto p-4">
             {threadMessages.length === 0 ? (
               <p className="py-10 text-center text-xs text-slate-400">
-                Bắt đầu trao đổi bằng tin mẫu 1 chạm hoặc gửi đề xuất trả giá nhanh bên dưới.
+                Gửi tin nhắn trao đổi hoặc đề xuất trả giá bên dưới.
               </p>
             ) : (
               threadMessages.map((msg) => {
@@ -932,7 +932,7 @@ export function OrdersWorkbench({
                         <div className="flex items-center justify-between gap-2">
                           <span className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase text-jade-800">
                             <Percent className="size-3.5" aria-hidden="true" />
-                            Smart Offer (-{linkedOffer.discount_percent}%)
+                            Đề xuất trả giá · Giảm {linkedOffer.discount_percent}%
                           </span>
                           <span
                             className={cn(
@@ -1004,16 +1004,16 @@ export function OrdersWorkbench({
 
           {chatFilteredAlert && (
             <div className="border-t border-amber-200 bg-amber-50 px-4 py-2 text-[11px] font-semibold text-amber-900">
-              🛡️ Hệ thống đã tự động ẩn thông tin liên hệ ngoài sàn (SĐT / Zalo / Facebook) để giữ quyền bảo chứng Escrow cho bạn.
+              Hệ thống đã tự động ẩn thông tin liên hệ ngoài sàn để giữ quyền bảo vệ qua Ví bảo chứng cho bạn.
             </div>
           )}
 
-          {/* Thanh Smart Offer -10% / -15% / -20% cho người mua */}
+          {/* Thanh Đề xuất trả giá -10% / -15% / -20% cho người mua */}
           {chatProduct && chatProduct.status === 'available' && !isSellerOfChatProduct && (
             <div className="border-t border-slate-100 bg-jade-50/40 px-4 py-2.5">
               <p className="mb-1.5 flex items-center gap-1 text-[11px] font-bold text-forest-900">
                 <Sparkles className="size-3.5 text-jade-700" aria-hidden="true" />
-                Trả giá nhanh 1 chạm (khóa tối đa -20%)
+                Đề xuất trả giá nhanh
               </p>
               <div className="grid grid-cols-3 gap-1.5">
                 {smartOfferOptions.map((opt) => (
@@ -1039,10 +1039,10 @@ export function OrdersWorkbench({
             </div>
           )}
 
-          {/* Bộ mẫu tin nhắn nhanh 1 chạm (5 mẫu Người mua / 4 mẫu Người bán) */}
+          {/* Bộ mẫu tin nhắn nhanh */}
           <div className="border-t border-slate-100 bg-slate-50/60 px-4 py-2">
             <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Tin mẫu nhanh 1 chạm ({isSellerOfChatProduct ? 'Người bán' : 'Người mua'})
+              Tin nhắn nhanh
             </p>
             <div className="scrollbar-none flex gap-1.5 overflow-x-auto pb-1">
               {(isSellerOfChatProduct ? SELLER_QUICK_TEMPLATES : BUYER_QUICK_TEMPLATES).map((tpl) => (
@@ -1070,7 +1070,7 @@ export function OrdersWorkbench({
             <input
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
-              placeholder="Nhập tin nhắn (thử gõ SĐT hoặc link Zalo để test lọc)..."
+              placeholder="Nhập tin nhắn trao đổi với người bán..."
               className="rs-input !py-2 text-xs"
             />
             <button
@@ -1146,7 +1146,7 @@ export function OrdersWorkbench({
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-500">
-            <strong className="text-slate-700">Không thụ lý các lý do cảm tính:</strong> Không thích mùi hương · Đánh lên môi không hợp phong cách · Đổi ý không muốn mua nữa. (Khiếu nại gian dối bị khóa voucher 30 ngày.)
+            <strong className="text-slate-700">Không thụ lý các lý do cảm tính:</strong> Không thích mùi hương, đánh lên môi không hợp phong cách hoặc đổi ý không muốn mua nữa.
           </div>
 
           <label className="block text-xs font-bold text-slate-700">
@@ -1155,7 +1155,7 @@ export function OrdersWorkbench({
               rows={3}
               value={disputeDesc}
               onChange={(e) => setDisputeDesc(e.target.value)}
-              placeholder="Vd: Soi đèn flash thực tế chỉ còn ~40% thay vì 90% như ảnh người bán đăng..."
+              placeholder="Mô tả chi tiết sai lệch giữa hàng nhận được và thông tin niêm yết..."
               className="rs-input mt-1.5"
             />
           </label>

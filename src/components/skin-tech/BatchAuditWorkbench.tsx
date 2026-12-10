@@ -32,7 +32,6 @@ import { scanCosmeticPackagingAction, submitBatchAuditAction } from '@/actions/s
 import { computeCrossEliminationBreakdown } from '@/lib/domain/allergen';
 import { lookupInciEntry } from '@/lib/domain/inci-dictionary';
 import { blobToBase64, compressImageToWebp, formatFileSize } from '@/lib/image-compress';
-import { SAMPLE_PACKAGES, type SamplePackage } from '@/lib/sample-packaging';
 import { PAO_MONTH_CHOICES, inferUsageSlot } from '@/lib/skin-profile-options';
 import { cn } from '@/lib/utils';
 import { BarcodeScannerModal } from './BarcodeScannerModal';
@@ -179,38 +178,9 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
   };
 
   // ------------------------------------------------------------ Bước 1: quét / thêm
-  const addSample = async (sample: SamplePackage) => {
-    if (drafts.length >= MAX_DRAFTS) {
-      setNotice(`Tối đa ${MAX_DRAFTS} sản phẩm mỗi lần kiểm toán.`);
-      return;
-    }
-    setNotice(null);
-    const draft = makeDraft({
-      product_name: sample.product_name,
-      brand: sample.brand,
-      status: 'scanning',
-      source: 'sample',
-    });
-    setDrafts((prev) => [...prev, draft]);
-
-    const response = await scanCosmeticPackagingAction({ kind: 'sample', sampleId: sample.id });
-    if (response.ok) {
-      updateDraft(draft.tempId, {
-        product_name: response.data.product_name,
-        brand: response.data.brand,
-        inci_ingredients: [...response.data.inci_ingredients],
-        pao_months: response.data.pao_months,
-        usage_slot: inferUsageSlot(response.data.product_name, response.data.inci_ingredients),
-        status: 'ready',
-      });
-    } else {
-      updateDraft(draft.tempId, { status: 'error', note: response.error });
-    }
-  };
-
   const addManual = () => {
     if (drafts.length >= MAX_DRAFTS) {
-      setNotice(`Tối đa ${MAX_DRAFTS} sản phẩm mỗi lần kiểm toán.`);
+      setNotice(`Tối đa ${MAX_DRAFTS} sản phẩm mỗi lần rà soát.`);
       return;
     }
     setNotice(null);
@@ -228,7 +198,7 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
       status: 'scanning',
       source: 'vision',
       thumbnail,
-      note: 'Đang nén ảnh & đọc nguyên văn bảng thành phần INCI…',
+      note: 'Đang tối ưu ảnh và đọc bảng thành phần…',
     });
     setDrafts((prev) => [...prev, draft]);
     try {
@@ -257,14 +227,14 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
           status: 'ready',
           noteTone: hasInci ? 'info' : 'warning',
           note: hasInci
-            ? `${sizeNote}. Đã trích xuất nguyên văn từ ảnh — hãy kiểm tra lại trước khi tiếp tục.`
-            : `${response.data.warning ?? response.message ?? 'Không nhìn rõ bảng thành phần INCI trên ảnh. Vui lòng chụp rõ mặt sau bao bì.'} (${sizeNote})`,
+            ? `${sizeNote}. Đã trích xuất bảng thành phần từ ảnh — hãy kiểm tra lại trước khi tiếp tục.`
+            : `${response.data.warning ?? response.message ?? 'Không nhìn rõ bảng thành phần trên ảnh. Vui lòng chụp rõ mặt sau bao bì.'}`,
         });
       } else {
         updateDraft(draft.tempId, {
           status: 'error',
           noteTone: 'error',
-          note: `${response.error} (${sizeNote})`,
+          note: response.error,
         });
       }
     } catch (error) {
@@ -282,7 +252,7 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
     setNotice(null);
 
     if (drafts.length >= MAX_DRAFTS) {
-      setNotice(`Tối đa ${MAX_DRAFTS} sản phẩm mỗi lần kiểm toán.`);
+      setNotice(`Tối đa ${MAX_DRAFTS} sản phẩm mỗi lần rà soát.`);
       return;
     }
 
@@ -298,7 +268,7 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
           code,
           partialName: null,
           message:
-            'Mã vạch chưa có đầy đủ bảng thành phần trên kho dữ liệu quốc tế. Vui lòng chụp mặt sau bao bì để quét nguyên văn chữ INCI.',
+            'Mã vạch chưa có đầy đủ bảng thành phần trên kho dữ liệu quốc tế. Vui lòng chụp mặt sau bao bì để quét bảng thành phần.',
         });
         return;
       }
@@ -345,7 +315,7 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
         code,
         partialName: null,
         message:
-          'Không thể tra cứu mã vạch lúc này. Vui lòng chụp mặt sau bao bì để quét nguyên văn chữ INCI.',
+          'Không thể tra cứu mã vạch lúc này. Vui lòng chụp mặt sau bao bì để quét bảng thành phần.',
       });
     } finally {
       setBarcodeLookupPending(null);
@@ -360,10 +330,10 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
     const files = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
     const room = MAX_DRAFTS - drafts.length;
     if (files.length === 0) {
-      setNotice('Vui lòng chọn tệp ảnh (JPG, PNG hoặc WebP).');
+      setNotice('Vui lòng chọn tệp ảnh hợp lệ.');
       return;
     }
-    if (files.length > room) setNotice(`Chỉ thêm được ${Math.max(room, 0)} ảnh nữa (tối đa ${MAX_DRAFTS} sản phẩm).`);
+    if (files.length > room) setNotice(`Chỉ thêm được ${Math.max(room, 0)} ảnh nữa, tối đa ${MAX_DRAFTS} sản phẩm.`);
     else setNotice(null);
     files.slice(0, Math.max(room, 0)).forEach((file) => void scanFile(file, fallbackMeta));
   };
@@ -443,7 +413,7 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
         setSaveError(response.error);
         return;
       }
-      setSaved({ result: response.data, message: response.message ?? 'Đã lưu kết quả kiểm toán.' });
+      setSaved({ result: response.data, message: response.message ?? 'Đã lưu kết quả rà soát.' });
     });
   };
 
@@ -462,7 +432,7 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
   return (
     <div className="space-y-6">
       {/* Thanh bước */}
-      <ol className="rs-card flex items-center gap-2 p-3 sm:gap-4 sm:p-4" aria-label="Các bước kiểm toán">
+      <ol className="rs-card flex items-center gap-2 p-3 sm:gap-4 sm:p-4" aria-label="Các bước rà soát sản phẩm">
         {STEPS.map((s, index) => {
           const active = step === s.id;
           const done = step > s.id || (saved !== null && s.id === 3);
@@ -490,7 +460,7 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
             <section className="rs-card-pad">
               <h2 className="text-sm font-bold text-slate-900">Tải ảnh vỏ hộp mỹ phẩm</h2>
               <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                Chọn nhiều ảnh mặt sau/vỏ hộp. Ảnh được nén WebP (≤1200px, &lt;300KB) ngay trên trình duyệt trước khi OCR.
+                Chọn ảnh mặt sau hoặc vỏ hộp mỹ phẩm để hệ thống tự động đọc tên sản phẩm và bảng thành phần.
               </p>
               <div
                 onDragOver={(e) => {
@@ -546,7 +516,7 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
                   accept="image/*"
                   capture="environment"
                   className="sr-only"
-                  aria-label="Chụp ảnh mặt sau bao bì để quét INCI"
+                  aria-label="Chụp ảnh mặt sau bao bì để quét bảng thành phần"
                   onChange={(e) => {
                     const meta =
                       barcodeOutcome?.kind === 'missing_inci'
@@ -564,34 +534,11 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
             </section>
 
             <section className="rs-card-pad">
-              <h2 className="text-sm font-bold text-slate-900">Quét mẫu có sẵn</h2>
-              <p className="mt-1 text-xs text-slate-500">Bấm chọn nhanh chai mẫu để test ngay — không cần ảnh thật.</p>
-              <ul className="mt-3 space-y-2">
-                {SAMPLE_PACKAGES.map((sample) => (
-                  <li key={sample.id}>
-                    <button
-                      type="button"
-                      onClick={() => void addSample(sample)}
-                      className="flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-white p-2.5 text-left transition hover:border-slate-300 hover:bg-slate-50"
-                    >
-                      <span
-                        className="flex size-11 shrink-0 items-center justify-center rounded-lg text-white"
-                        style={{ backgroundColor: sample.accent }}
-                      >
-                        <FlaskConical className="size-5" aria-hidden="true" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold text-slate-900">{sample.product_name}</span>
-                        <span className="block truncate text-xs text-slate-500">
-                          {sample.brand} · {sample.tagline}
-                        </span>
-                      </span>
-                      <Plus className="size-4 shrink-0 text-slate-400" aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <button type="button" onClick={addManual} className="rs-btn-ghost mt-3 w-full border border-dashed border-slate-200">
+              <h2 className="text-sm font-bold text-slate-900">Thêm sản phẩm thủ công</h2>
+              <p className="mt-1 text-xs text-slate-500">
+                Tự nhập tên sản phẩm, thương hiệu và bảng thành phần đang dùng nếu không có sẵn bao bì để quét.
+              </p>
+              <button type="button" onClick={addManual} className="rs-btn-outline mt-3 w-full">
                 <Plus className="size-4" aria-hidden="true" />
                 Thêm sản phẩm thủ công
               </button>
@@ -661,7 +608,7 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
                     className="rs-btn-outline rs-btn-sm"
                   >
                     <Camera className="size-3.5 text-jade-700" aria-hidden="true" />
-                    Chụp mặt sau để phân tích INCI
+                    Chụp mặt sau để phân tích thành phần
                   </button>
                 </div>
               </div>
@@ -680,9 +627,9 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
                     </span>
                     <div className="min-w-0">
                       <p className="text-sm font-bold text-amber-950">
-                        Chưa đủ bảng INCI cho mã{' '}
+                        Chưa đủ bảng thành phần cho mã{' '}
                         <span className="font-mono tabular-nums">{barcodeOutcome.code}</span>
-                        {barcodeOutcome.partialName ? ` (${barcodeOutcome.partialName})` : ''}
+                        {barcodeOutcome.partialName ? ` — ${barcodeOutcome.partialName}` : ''}
                       </p>
                       <p className="mt-1 text-xs leading-relaxed text-amber-900">
                         {barcodeOutcome.message}
@@ -705,7 +652,7 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
                     className="rs-btn-primary rs-btn-sm"
                   >
                     <Camera className="size-3.5" aria-hidden="true" />
-                    Chụp mặt sau để quét INCI thật
+                    Chụp mặt sau để quét thành phần
                   </button>
                   <button
                     type="button"
@@ -726,7 +673,7 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
                 </span>
                 <p className="text-sm font-semibold text-slate-700">Chưa có sản phẩm nào</p>
                 <p className="max-w-sm text-xs text-slate-500">
-                  Quét mã vạch bằng Camera, tải ảnh mặt sau vỏ hộp hoặc chọn chai mẫu ở bên trái. Mọi dữ liệu luôn hiển thị rõ nguồn để bạn kiểm tra và chỉnh sửa.
+                  Quét mã vạch bằng Camera, tải ảnh mặt sau vỏ hộp hoặc tự thêm sản phẩm thủ công ở bên trái. Mọi dữ liệu luôn hiển thị rõ nguồn để bạn kiểm tra và chỉnh sửa.
                 </p>
               </div>
             ) : (
@@ -736,7 +683,7 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-jade-100 pb-2.5">
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-jade-200 bg-jade-50 px-2.5 py-1 text-[11px] font-bold text-forest-900">
                         <BadgeCheck className="size-3.5 text-jade-700" aria-hidden="true" />
-                        Dữ liệu thật qua mã vạch (Open Beauty Facts)
+                        Dữ liệu tra cứu qua mã vạch
                       </span>
                       {draft.barcodeCode && (
                         <span className="font-mono text-[11px] font-semibold tabular-nums text-slate-400">
@@ -777,7 +724,7 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
                   {draft.status === 'scanning' ? (
                     <p className="flex items-center gap-2 text-sm text-slate-500">
                       <LoaderCircle className="size-4 animate-spin text-jade-700" aria-hidden="true" />
-                      {draft.note ?? 'Đang đọc tên và bảng thành phần INCI…'}
+                      {draft.note ?? 'Đang đọc tên và bảng thành phần…'}
                     </p>
                   ) : (
                     <>
@@ -802,7 +749,7 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
                       )}
                       <div>
                         <p className="mb-1.5 text-xs font-semibold text-slate-500">
-                          Thành phần INCI (<span className="tabular-nums">{draft.inci_ingredients.length}</span>) — chỉnh sửa/thêm bớt nếu OCR chưa chính xác
+                          Bảng thành phần
                         </p>
                         <InciTagEditor value={draft.inci_ingredients} onChange={(next) => updateDraft(draft.tempId, { inci_ingredients: next })} />
                       </div>
@@ -822,7 +769,7 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
                           </select>
                         </label>
                         <label className="block text-xs font-semibold text-slate-500">
-                          PAO (tháng)
+                          Hạn sử dụng sau mở nắp
                           <select
                             value={draft.pao_months}
                             onChange={(e) => updateDraft(draft.tempId, { pao_months: Number(e.target.value) })}
@@ -830,7 +777,7 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
                           >
                             {PAO_MONTH_CHOICES.map((m) => (
                               <option key={m} value={m}>
-                                {m}M
+                                {m} tháng
                               </option>
                             ))}
                           </select>
@@ -842,9 +789,9 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
                             onChange={(e) => updateDraft(draft.tempId, { usage_slot: e.target.value as UsageSlot })}
                             className="rs-input mt-1.5"
                           >
-                            <option value="AM">Sáng (AM)</option>
-                            <option value="PM">Tối (PM)</option>
-                            <option value="BOTH">Cả hai</option>
+                            <option value="AM">Buổi sáng</option>
+                            <option value="PM">Buổi tối</option>
+                            <option value="BOTH">Cả hai buổi</option>
                           </select>
                         </label>
                       </div>
@@ -864,12 +811,12 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
                 }}
                 className="rs-btn-primary"
               >
-                Tiếp tục gắn nhãn (<span className="tabular-nums">{drafts.length}</span>)
+                Tiếp tục gắn nhãn
                 <ArrowRight className="size-4" aria-hidden="true" />
               </button>
             </div>
             {drafts.length > 0 && !canContinueToLabel && !drafts.some((d) => d.status === 'scanning') && (
-              <p className="text-right text-xs text-slate-400">Mỗi sản phẩm cần có tên và ít nhất 1 thành phần INCI.</p>
+              <p className="text-right text-xs text-slate-400">Mỗi sản phẩm cần có tên và ít nhất 1 thành phần mỹ phẩm.</p>
             )}
           </section>
         </div>
@@ -922,7 +869,7 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
                 </div>
                 <div>
                   <p className="mb-2 text-xs font-semibold text-slate-500">
-                    <span className="tabular-nums">{current.inci_ingredients.length}</span> thành phần INCI
+                    Bảng thành phần · <span className="tabular-nums">{current.inci_ingredients.length}</span> chất
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {current.inci_ingredients.map((tag) => {
@@ -956,7 +903,7 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
               className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-rose-600 text-sm font-bold text-white shadow-sm transition hover:bg-rose-700"
             >
               <X className="size-5" aria-hidden="true" />
-              Kích ứng / Bỏ xó
+              Gây kích ứng
             </button>
             <button
               type="button"
@@ -964,7 +911,7 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
               className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-emerald-600 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700"
             >
               <Check className="size-5" aria-hidden="true" />
-              Hợp da (Đang dùng ổn)
+              Hợp da, đang dùng tốt
             </button>
           </div>
 
@@ -1003,20 +950,19 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
       {step === 3 && breakdown && (
         <div className="animate-fade-up space-y-5">
           <section className="rs-card-pad">
-            <p className="rs-eyebrow">Thuật toán loại trừ chéo</p>
+            <p className="rs-eyebrow">Phân tích loại trừ chéo</p>
             <h2 className="mt-1 text-lg font-extrabold text-slate-900">
-              Tập nghi ngờ = <span className="text-rose-600">Tập B (Kích ứng)</span> \ <span className="text-emerald-600">Tập A (Hợp da)</span>
+              Đối chiếu thành phần giữa sản phẩm kích ứng và sản phẩm hợp da
             </h2>
             <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-slate-500">
-              Chất nào xuất hiện cả trong chai hợp da lẫn chai kích ứng thì không phải nguyên nhân (bị loại). Những chất chỉ nằm trong Tập B và lặp lại nhiều nhất được khóa vào
-              Personal Blacklist (tối đa 3 chất).
+              Thành phần xuất hiện ở cả sản phẩm hợp da lẫn sản phẩm gây kích ứng sẽ được loại trừ. Những thành phần chỉ có trong nhóm gây kích ứng và lặp lại nhiều nhất sẽ được đề xuất lưu vào Danh sách thành phần cần tránh.
             </p>
           </section>
 
           <div className="grid gap-4 lg:grid-cols-3">
             <section className="rs-card-pad border-emerald-200/70">
               <h3 className="flex items-center justify-between text-sm font-bold text-emerald-700">
-                🟢 Tập A · Safe Whitelist
+                🟢 Thành phần an toàn
                 <span className="rs-chip border-emerald-200 bg-emerald-50 tabular-nums text-emerald-700">{breakdown.safeSet.length}</span>
               </h3>
               <div className="mt-3 flex max-h-56 flex-wrap gap-1.5 overflow-y-auto">
@@ -1034,7 +980,7 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
 
             <section className="rs-card-pad border-rose-200/70">
               <h3 className="flex items-center justify-between text-sm font-bold text-rose-700">
-                🔴 Tập B · Suspect List
+                🔴 Thành phần từ sản phẩm kích ứng
                 <span className="rs-chip border-rose-200 bg-rose-50 tabular-nums text-rose-700">{breakdown.suspectSet.length}</span>
               </h3>
               <div className="mt-3 flex max-h-56 flex-wrap gap-1.5 overflow-y-auto">
@@ -1050,7 +996,7 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
                           'rs-chip',
                           eliminated ? 'border-slate-200 bg-slate-50 text-slate-400 line-through' : 'border-rose-200 bg-rose-50 text-rose-800'
                         )}
-                        title={eliminated ? 'Bị loại: cũng có trong sản phẩm hợp da' : undefined}
+                        title={eliminated ? 'Đã loại trừ vì cũng có trong sản phẩm hợp da' : undefined}
                       >
                         {name}
                       </span>
@@ -1060,22 +1006,22 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
               </div>
               {breakdown.eliminated.length > 0 && (
                 <p className="mt-3 text-[11px] text-slate-400">
-                  Gạch ngang = bị loại vì cũng nằm trong Tập A (<span className="tabular-nums">{breakdown.eliminated.length}</span> chất).
+                  Các thành phần gạch ngang đã được loại trừ vì cũng xuất hiện trong sản phẩm hợp da.
                 </p>
               )}
             </section>
 
             <section className="rs-card-pad border-jade-100 bg-jade-50/40">
               <h3 className="flex items-center justify-between text-sm font-bold text-jade-800">
-                B \ A · Còn lại sau loại trừ
+                Thành phần còn lại sau loại trừ
                 <span className="rs-chip border-jade-100 bg-white tabular-nums text-jade-800">{breakdown.remaining.length}</span>
               </h3>
               <div className="mt-3 flex max-h-56 flex-wrap gap-1.5 overflow-y-auto">
                 {breakdown.remaining.length === 0 ? (
                   <p className="text-xs text-slate-500">
                     {breakdown.suspectSet.length === 0
-                      ? 'Cần ít nhất 1 sản phẩm kích ứng để có Tập B.'
-                      : 'Mọi chất trong Tập B đều có mặt ở chai hợp da — không kết luận được thủ phạm.'}
+                      ? 'Cần ít nhất 1 sản phẩm kích ứng để đối chiếu.'
+                      : 'Các thành phần ở nhóm kích ứng đều xuất hiện trong sản phẩm hợp da nên chưa thể kết luận.'}
                   </p>
                 ) : (
                   breakdown.remaining.map((name) => (
@@ -1091,11 +1037,11 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
           <section className="rs-card-pad">
             <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
               <ShieldAlert className="size-4 text-rose-600" aria-hidden="true" />
-              Thủ phạm bị khóa vào Personal Blacklist
+              Thành phần nghi ngờ đưa vào Danh sách thành phần cần tránh
             </h3>
             {breakdown.candidates.length === 0 ? (
               <p className="mt-3 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-500">
-                Chưa có chất nào đủ cơ sở để đưa vào Blacklist. Hãy thêm sản phẩm hợp da/kích ứng để thuật toán thu hẹp phạm vi.
+                Chưa có thành phần nào đủ cơ sở để đưa vào danh sách cần tránh. Hãy thêm sản phẩm hợp da và kích ứng để hệ thống đối chiếu chính xác hơn.
               </p>
             ) : (
               <ol className="mt-3 grid gap-3 md:grid-cols-3">
@@ -1135,7 +1081,7 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
                   Xem Tủ đồ cá nhân
                 </Link>
                 <button type="button" onClick={restart} className="rs-btn-outline">
-                  Kiểm toán thêm
+                  Rà soát thêm
                 </button>
               </div>
             </section>
@@ -1147,7 +1093,7 @@ export function BatchAuditWorkbench({ existingItems, mode }: BatchAuditWorkbench
               </button>
               <button type="button" onClick={submit} disabled={pending} className="rs-btn-primary">
                 {pending ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Check className="size-4" aria-hidden="true" />}
-                Lưu vào tủ đồ & khóa Blacklist
+                Lưu vào tủ đồ và danh sách cần tránh
               </button>
             </div>
           )}

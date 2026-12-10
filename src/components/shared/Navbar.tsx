@@ -28,7 +28,7 @@ export async function Navbar() {
     : null;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 shadow-[0_1px_2px_rgb(15_23_42/0.03)]">
       <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-2 gap-y-2.5 px-3 py-2.5 sm:gap-x-4 sm:gap-y-3 sm:px-4 sm:py-3 lg:px-6">
         <Logo />
 
@@ -48,7 +48,7 @@ export async function Navbar() {
               name="q"
               type="search"
               autoComplete="off"
-              placeholder="Tìm tên SP, thành phần INCI, hãng..."
+              placeholder="Tìm tên sản phẩm, thành phần mỹ phẩm, hãng..."
               className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-jade-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-jade-700/15 sm:h-11 sm:pl-10"
             />
           </div>
@@ -72,7 +72,7 @@ export async function Navbar() {
           <Link
             href="/orders?wallet=1"
             className="inline-flex h-9 items-center gap-1 rounded-xl border border-slate-200 bg-white px-2 text-xs font-bold tabular-nums text-forest-900 transition hover:border-jade-200 hover:bg-jade-50/50 sm:h-10 sm:px-2.5 lg:hidden"
-            title="Mở Sổ cái Ví bảo chứng Escrow"
+            title="Mở lịch sử Ví bảo chứng"
           >
             <Wallet className="size-3.5 shrink-0 text-jade-700" aria-hidden="true" />
             <span>{formatCompactWallet(viewer.profile.wallet_balance)}</span>
@@ -84,8 +84,8 @@ export async function Navbar() {
             className="hidden h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold tabular-nums text-forest-900 transition hover:border-jade-200 hover:bg-jade-50/50 lg:flex"
             title={
               viewer.profile.escrow_held_balance > 0
-                ? `Khả dụng ${formatVnd(viewer.profile.wallet_balance)} · Đang khóa Escrow ${formatVnd(viewer.profile.escrow_held_balance)}`
-                : 'Mở Sổ cái Ví bảo chứng Escrow'
+                ? `Khả dụng ${formatVnd(viewer.profile.wallet_balance)} · Đang tạm giữ ${formatVnd(viewer.profile.escrow_held_balance)}`
+                : 'Mở lịch sử Ví bảo chứng'
             }
           >
             <Wallet className="size-4 text-jade-700" aria-hidden="true" />
@@ -98,7 +98,6 @@ export async function Navbar() {
           </Link>
 
           <ProfileMenu
-            userId={viewer.user.id}
             userName={viewer.profile.full_name || viewer.user.shortName}
             initials={viewer.user.initials}
             email={viewer.authEmail}
