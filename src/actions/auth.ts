@@ -9,7 +9,15 @@ import {
   AUTH_SESSION_MAX_AGE,
   isSupabaseConfigured,
 } from '@/lib/demo-session';
-import { computeInitials, deriveDisplayName, type ActiveAuthUser } from '@/lib/auth-storage';
+import {
+  CLIENT_SESSION_COOKIE_NAME,
+  computeInitials,
+  deriveDisplayName,
+  isValidUuid,
+  normalizeLoginEmail,
+  toDeterministicUuid,
+  type ActiveAuthUser,
+} from '@/lib/auth-storage';
 import { translateSupabaseAuthError } from '@/lib/auth-errors';
 import { offlineSkinCookieName } from '@/lib/data/offline-fixtures';
 import type { DigitalSkinId } from '@/types/database';
@@ -160,14 +168,12 @@ export async function signInAccountAction(input: {
   }
 
   const rawIdentifier = parsed.data.email.trim();
-  const normalizedEmail = rawIdentifier.includes('@')
-    ? rawIdentifier.toLowerCase()
-    : `${rawIdentifier.toLowerCase().replace(/[^a-z0-9._-]/g, '') || 'member'}@reskin.local`;
+  const normalizedEmail = normalizeLoginEmail(rawIdentifier);
   const derivedName = deriveDisplayName(rawIdentifier);
 
   if (!isSupabaseConfigured()) {
     const instantUser: ActiveAuthUser = {
-      id: `instant-${normalizedEmail.replace(/[^a-z0-9]/g, '').slice(0, 24) || 'member'}`,
+      id: toDeterministicUuid(normalizedEmail),
       fullName: derivedName,
       phone: /^0\d{9}$/.test(rawIdentifier.replace(/[\s.-]/g, ''))
         ? rawIdentifier.replace(/[\s.-]/g, '')
@@ -326,9 +332,9 @@ export async function signInAccountAction(input: {
     // Dự phòng mượt xuống phiên cục bộ bên dưới
   }
 
-  // Fallback tối hậu: luôn cấp phiên hợp lệ để không bao giờ chặn người dùng
+  // Fallback tối hậu: luôn cấp phiên với UUID v4 hợp lệ (không bao giờ sinh chuỗi "instant-...")
   const fallbackUser: ActiveAuthUser = {
-    id: `instant-${normalizedEmail.replace(/[^a-z0-9]/g, '').slice(0, 24) || 'member'}`,
+    id: toDeterministicUuid(normalizedEmail),
     fullName: derivedName,
     phone: /^0\d{9}$/.test(rawIdentifier.replace(/[\s.-]/g, ''))
       ? rawIdentifier.replace(/[\s.-]/g, '')
@@ -343,19 +349,26 @@ export async function signInAccountAction(input: {
   return { ok: true, user: fallbackUser, hasSkinId: true };
 }
 
-/** Đồng bộ phiên người dùng cục bộ (localStorage) lên cookie server để Navbar/Trang chủ/Tủ đồ đọc khớp 100%. */
+/** Đồng bộ phiên người dùng cục bộ (localStorage) lên cookie server — luôn đảm bảo ID đúng chuẩn UUID. */
 export async function syncLocalAuthSessionAction(
   user: ActiveAuthUser
-): Promise<{ ok: true } | { ok: false; error: string }> {
+): Promise<{ ok: true; user: ActiveAuthUser } | { ok: false; error: string }> {
   const parsed = localSessionSchema.safeParse(user);
   if (!parsed.success) {
     return { ok: false, error: 'Phiên đăng nhập không hợp lệ.' };
   }
 
-  await writeSessionCookie(parsed.data);
-  await ensureOfflineDefaultSkinCookie(parsed.data.id);
+  const sanitizedUser: ActiveAuthUser = isValidUuid(parsed.data.id)
+    ? parsed.data
+    : {
+        ...parsed.data,
+        id: toDeterministicUuid(normalizeLoginEmail(parsed.data.email || parsed.data.fullName)),
+      };
+
+  await writeSessionCookie(sanitizedUser);
+  await ensureOfflineDefaultSkinCookie(sanitizedUser.id);
   revalidatePath('/', 'layout');
-  return { ok: true };
+  return { ok: true, user: sanitizedUser };
 }
 
 /** Đăng xuất khỏi cả Supabase Auth (nếu có) lẫn cookie phiên máy chủ. */
@@ -371,6 +384,7 @@ export async function signOutAccountAction(): Promise<{ ok: true }> {
 
   const store = await cookies();
   store.delete(AUTH_SESSION_COOKIE);
+  store.delete(CLIENT_SESSION_COOKIE_NAME);
   revalidatePath('/', 'layout');
   return { ok: true };
 }

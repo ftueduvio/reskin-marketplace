@@ -32,7 +32,7 @@ const QUICK_PROMPTS = [
   'Gợi ý 2 món hợp da tôi nhất đang bán',
   'Dùng BHA chung buổi với Retinol được không?',
   'Giải thích các thành phần cần tránh của tôi',
-  'Cơ chế bàn giao trực tiếp qua mã QR hoạt động thế nào?',
+  'Cơ chế nhận hàng trực tiếp và Ví bảo chứng hoạt động thế nào?',
 ] as const;
 
 /** Render gọn **đậm** & xuống dòng cho tin nhắn trợ lý mà không cần thư viện markdown ngoài */
@@ -74,7 +74,7 @@ export function AiSkinAssistantDrawer({ userName, skinSummary }: AiSkinAssistant
     {
       id: 'welcome',
       role: 'assistant',
-      text: `Xin chào **${userName}**! Mình là **Trợ lý ReSkin AI**.\nHồ sơ hiện tại của bạn: **${skinSummary}**.\nBạn muốn tìm mỹ phẩm hợp da, kiểm tra xung đột hoạt chất hay hỏi về bàn giao trực tiếp qua mã QR và Ví bảo chứng?`,
+      text: `Xin chào **${userName}**! Mình là **Trợ lý ReSkin AI**.\nHồ sơ hiện tại của bạn: **${skinSummary}**.\nBạn muốn tìm mỹ phẩm hợp da, kiểm tra xung đột hoạt chất hay hỏi về nhận hàng trực tiếp và Ví bảo chứng?`,
       source: 'domain',
     },
   ]);

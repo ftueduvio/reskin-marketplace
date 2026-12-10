@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   ChevronDown,
@@ -18,7 +18,7 @@ import {
   type RoutineCabinetItemInput,
 } from '@/lib/domain/conflict';
 import { calculatePaoStatus } from '@/lib/domain/pao';
-import { toggleSavedProductAction } from '@/actions/marketplace';
+import { useReskinData } from '@/components/shared/ReskinDataContext';
 import {
   CAMPUS_AREA_OPTIONS,
   CATEGORY_LABELS,
@@ -129,8 +129,12 @@ export function ExploreMarketplace({
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [quizFlowState, setQuizFlowState] = useState<QuizFlowState>('skipped');
 
+  const { toggleSavedOptimistic } = useReskinData();
   const [savedIds, setSavedIds] = useState<string[]>([...initialSavedIds]);
-  const [, startSaveTransition] = useTransition();
+
+  useEffect(() => {
+    setSavedIds([...initialSavedIds]);
+  }, [initialSavedIds]);
 
   useEffect(() => {
     setQuizFlowState(getQuizFlowState());
@@ -270,17 +274,15 @@ export function ExploreMarketplace({
     sortBy,
   ]);
 
-  const handleToggleSave = useCallback((productId: string) => {
-    setSavedIds((prev) =>
-      prev.includes(productId) ? prev.filter((id) => id !== productId) : [productId, ...prev]
-    );
-    startSaveTransition(async () => {
-      const res = await toggleSavedProductAction(productId);
-      if (res.ok) {
-        setSavedIds(res.data.savedIds);
-      }
-    });
-  }, []);
+  const handleToggleSave = useCallback(
+    (productId: string) => {
+      setSavedIds((prev) =>
+        prev.includes(productId) ? prev.filter((id) => id !== productId) : [productId, ...prev]
+      );
+      toggleSavedOptimistic(productId);
+    },
+    [toggleSavedOptimistic]
+  );
 
   const showSkippedBanner = digitalSkinId === null || (quizFlowState === 'skipped' && digitalSkinId === null);
 

@@ -7,8 +7,86 @@
 
 export const USERS_STORAGE_KEY = 'reskin_users';
 export const ACTIVE_USER_STORAGE_KEY = 'reskin_active_user';
+export const CLIENT_SESSION_COOKIE_NAME = 'reskin_client_session';
+export const PLAY_INTRO_SESSION_KEY = 'reskin_play_intro';
 export const INTRO_PENDING_SESSION_KEY = 'reskin_intro_pending';
 export const INTRO_DONE_SESSION_KEY = 'reskin_intro_done';
+export const RESKIN_SYNC_EVENT = 'reskin:sync-needed';
+
+/** Ghi cookie phiên tức thì phía trình duyệt (0ms) để server API/Actions đọc được ngay không cần chờ round-trip. */
+export function writeClientAuthCookie(user: ActiveAuthUser): void {
+  if (typeof document === 'undefined') return;
+  try {
+    const encoded = encodeURIComponent(JSON.stringify(user));
+    document.cookie = `${CLIENT_SESSION_COOKIE_NAME}=${encoded}; path=/; max-age=${60 * 60 * 24 * 30}; samesite=lax`;
+  } catch {
+    // Bỏ qua nếu trình duyệt chặn cookie
+  }
+}
+
+export function clearClientAuthCookie(): void {
+  if (typeof document === 'undefined') return;
+  try {
+    document.cookie = `${CLIENT_SESSION_COOKIE_NAME}=; path=/; max-age=0; samesite=lax`;
+  } catch {
+    // Bỏ qua
+  }
+}
+
+/** Phát sự kiện nhắc ReskinDataProvider đồng bộ ngầm lại từ Supabase. */
+export function notifyReskinDataSync(): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent(RESKIN_SYNC_EVENT));
+}
+
+export const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Kiểm tra chuỗi có đúng chuẩn UUID RFC 4122 (ngăn tuyệt đối lỗi PostgreSQL 22P02). */
+export function isValidUuid(value: string | null | undefined): value is string {
+  return typeof value === 'string' && UUID_REGEX.test(value.trim());
+}
+
+/** Chuẩn hóa tài khoản/email đăng nhập: nếu thiếu @ thì tự ghép @gmail.com. */
+export function normalizeLoginEmail(rawIdentifier: string): string {
+  const trimmed = rawIdentifier.trim().toLowerCase();
+  if (trimmed.includes('@')) {
+    return trimmed;
+  }
+  const slug = trimmed
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/[^a-z0-9._-]/g, '');
+  return `${slug || 'member'}@gmail.com`;
+}
+
+/** Sinh UUID v4 chuẩn RFC 4122 (an toàn trên cả trình duyệt lẫn server). */
+export function generateValidUuid(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = Math.floor(Math.random() * 16);
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
+/** Sinh UUID v4 tất định từ chuỗi định danh (chỉ dùng cho chế độ cục bộ không có Supabase). */
+export function toDeterministicUuid(seed: string): string {
+  const input = `reskin-uuid-v1:${seed.trim().toLowerCase()}`;
+  const words = [0x811c9dc5, 0x9e3779b1, 0x85ebca6b, 0xc2b2ae35];
+  for (let i = 0; i < input.length; i += 1) {
+    const ch = input.charCodeAt(i);
+    for (let k = 0; k < 4; k += 1) {
+      const cur = words[k] ?? 0;
+      words[k] = Math.imul(cur ^ (ch + k * 31), 0x01000193) >>> 0;
+    }
+  }
+  const hex = words.map((w) => (w >>> 0).toString(16).padStart(8, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
 
 /** Suy luận tên hiển thị gọn gàng từ email hoặc tên đăng nhập khi đăng nhập nhanh. */
 export function deriveDisplayName(identifier: string): string {
@@ -230,6 +308,7 @@ export function setActiveLocalUser(user: ActiveAuthUser): void {
   } catch {
     // Bỏ qua khi trình duyệt chặn storage
   }
+  writeClientAuthCookie(user);
 }
 
 export function clearActiveLocalUser(): void {
@@ -239,6 +318,7 @@ export function clearActiveLocalUser(): void {
   } catch {
     // Bỏ qua khi trình duyệt chặn storage
   }
+  clearClientAuthCookie();
 }
 
 export type LocalAuthOutcome =
@@ -273,10 +353,7 @@ export async function registerLocalUser(input: {
 
   const passwordHash = await hashPassword(input.password);
   const initials = computeInitials(fullName);
-  const id =
-    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-      ? crypto.randomUUID()
-      : `u-${Date.now()}-${Math.random().toString(16).slice(2, 10)}`;
+  const id = generateValidUuid();
 
   const record: StoredLocalUser = {
     id,
@@ -330,10 +407,11 @@ export async function loginLocalUser(input: {
       u.fullName.trim().toLowerCase() === idEmail
   );
 
-  // Đăng nhập thuận tiện: không chặn sai mật khẩu, khớp tài khoản sẵn có hoặc cấp phiên tức thì
+  // Đăng nhập thuận tiện: không chặn sai mật khẩu, luôn đảm bảo UUID chuẩn RFC 4122
   if (matched) {
+    const safeId = isValidUuid(matched.id) ? matched.id : toDeterministicUuid(matched.email);
     const active: ActiveAuthUser = {
-      id: matched.id,
+      id: safeId,
       fullName: matched.fullName,
       phone: matched.phone,
       email: matched.email,
@@ -345,11 +423,9 @@ export async function loginLocalUser(input: {
   }
 
   const displayName = deriveDisplayName(idRaw);
-  const resolvedEmail = idRaw.includes('@')
-    ? idEmail
-    : `${idEmail.replace(/[^a-z0-9._-]/g, '') || 'member'}@reskin.local`;
+  const resolvedEmail = normalizeLoginEmail(idRaw);
   const active: ActiveAuthUser = {
-    id: `local-${resolvedEmail.replace(/[^a-z0-9]/g, '').slice(0, 24) || Date.now()}`,
+    id: toDeterministicUuid(resolvedEmail),
     fullName: displayName,
     phone: /^0\d{9}$/.test(idPhone) ? idPhone : '',
     email: resolvedEmail,

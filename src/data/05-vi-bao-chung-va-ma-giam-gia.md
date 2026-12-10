@@ -17,13 +17,10 @@ tu_khoa: [ví bảo chứng, ví tiền, thanh toán, tiền hàng, nạp tiền
 - **Phí bảo chứng giao dịch:** 5% trên giá trị đơn hàng (chỉ trừ vào người bán khi đơn hoàn tất; hoàn lại 100% cho người mua nếu đơn hủy hợp lệ).
 - **Nạp & Rút tiền:** Hỗ trợ chuyển khoản nhanh qua mã QR ngân hàng tự động cập nhật trong 30 giây; rút về tài khoản ngân hàng cá nhân miễn phí cho giao dịch từ 50.000đ trở lên.
 
-## 3. Danh sách mã giảm giá đang hoạt động (Cập nhật Tháng 11/2026)
-- **`FREESHIP12`:** Giảm **12.000đ** phí giao hàng / hỗ trợ di chuyển cho đơn hàng từ **50.000đ** trở lên (áp dụng cả giao nhận trực tiếp lẫn giao nội thành Hà Nội). Hiệu lực đến hết **30/11/2026**.
-- **`NEWRESKIN20`:** Giảm trực tiếp **20.000đ** cho đơn hàng đầu tiên từ **120.000đ** trở lên với tài khoản mới hoàn thành Hồ sơ Da Kỹ thuật số.
-- **`FTUPOINT15`:** Giảm **15.000đ** cho đơn hàng nhận trực tiếp tại điểm hẹn **ĐH Ngoại thương (91 Chùa Láng)** từ **100.000đ** trở lên.
+## 3. Minh bạch chi phí đặt mua
+- **Nhận hàng trực tiếp tại khu vực (ĐH FTU, Cầu Giấy, Đống Đa):** Miễn phí vận chuyển **0đ**.
+- **Giao hàng nội thành Hà Nội:** Cước vận chuyển cố định **16.000đ**, kèm **24 giờ thẩm định** sau khi nhận hàng.
 
 ## 4. Mẫu tình huống hỏi – đáp
-- **Câu hỏi:** *"Mã giảm giá FREESHIP12 dùng được không, điều kiện thế nào?"*
-  **Cách trả lời:** Xác nhận mã `FREESHIP12` đang hoạt động, giảm 12.000đ cho đơn từ 50.000đ trở lên và nhắc hạn sử dụng đến hết ngày **30/11/2026** để người dùng áp dụng ngay ở bước đặt mua.
 - **Câu hỏi:** *"Đặt mua xong nhưng đổi ý trước khi người bán giao thì có mất tiền không?"*
   **Cách trả lời:** Nếu người bán chưa xác nhận chuẩn bị hàng và chưa đến giờ hẹn giao, bạn có thể hủy đơn và hệ thống hoàn lại 100% tiền từ Ví bảo chứng về số dư khả dụng ngay lập tức.

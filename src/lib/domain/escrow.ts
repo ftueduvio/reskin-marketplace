@@ -134,7 +134,7 @@ export function calculateEscrowQuote(input: EscrowQuoteInput): EscrowQuoteResult
     ) {
       const methodName =
         voucher.allowed_delivery_method === 'qr_handshake'
-          ? 'Bàn giao trực tiếp (QR Handshake)'
+          ? 'Nhận hàng trực tiếp'
           : 'Giao hàng liên kết';
       voucherError = `Mã ${voucher.code} chỉ áp dụng cho hình thức ${methodName}.`;
     } else if (voucher.discount_type === 'freeship' && shippingFee === 0) {

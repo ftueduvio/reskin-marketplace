@@ -292,7 +292,7 @@ export function CompareTableView({
               <MapPin className="size-3.5 text-jade-700" aria-hidden="true" />
               {x.product.meetup_area}
             </p>
-            <p className="text-slate-500">Bàn giao trực tiếp qua mã QR 0đ · Giao liên kết 16.000đ</p>
+            <p className="text-slate-500">Nhận hàng trực tiếp 0đ · Giao liên kết 16.000đ</p>
             {x.product.seller && (
               <p className="text-[11px] text-slate-500">
                 Người bán: <span className="font-semibold text-slate-700">{x.product.seller.full_name}</span> (

@@ -9,6 +9,7 @@ import {
   getAuthSessionUser,
   isSupabaseConfigured,
 } from '@/lib/demo-session';
+import { isValidUuid, normalizeLoginEmail } from '@/lib/auth-storage';
 import type { DemoUserOption } from '@/lib/demo-users';
 import { offlineSkinCookieName } from './offline-fixtures';
 import { getOfflineStoreNotifications, getOfflineStoreProfile } from './offline-escrow-store';
@@ -81,18 +82,42 @@ export const getViewer = cache(async (): Promise<ViewerContext> => {
 
   try {
     const admin = createAdminClient();
+    let effectiveUserId = user.id;
+
+    // Tra cứu O(1) theo email bằng generateLink (KHÔNG dùng listUsers gây chậm) nếu phiên cục bộ chưa khớp UUID Supabase
+    if (!isValidUuid(effectiveUserId) || (session && session.mode === 'local' && session.email)) {
+      const targetEmail = session?.email ? normalizeLoginEmail(session.email) : '';
+      if (targetEmail) {
+        try {
+          const { data: linkData } = await admin.auth.admin.generateLink({
+            type: 'magiclink',
+            email: targetEmail,
+          });
+          if (linkData?.user && isValidUuid(linkData.user.id)) {
+            effectiveUserId = linkData.user.id;
+          }
+        } catch {
+          // Chưa có user trên Supabase -> tiếp tục kiểm tra profiles
+        }
+      }
+    }
+
+    if (!isValidUuid(effectiveUserId)) {
+      throw new Error('Phiên đăng nhập chưa có mã UUID hợp lệ.');
+    }
+
     const [profileRes, notiRes, unreadRes] = await Promise.all([
-      admin.from('profiles').select('*').eq('id', user.id).maybeSingle(),
+      admin.from('profiles').select('*').eq('id', effectiveUserId).maybeSingle(),
       admin
         .from('notifications')
         .select('*')
-        .eq('user_id', user.id)
+        .eq('user_id', effectiveUserId)
         .order('created_at', { ascending: false })
         .limit(8),
       admin
         .from('notifications')
         .select('id', { count: 'exact', head: true })
-        .eq('user_id', user.id)
+        .eq('user_id', effectiveUserId)
         .eq('is_read', false),
     ]);
 
@@ -100,13 +125,23 @@ export const getViewer = cache(async (): Promise<ViewerContext> => {
       throw new Error(profileRes.error?.message ?? 'Không tìm thấy hồ sơ người dùng trên Supabase.');
     }
 
+    const resolvedUser: DemoUserOption =
+      effectiveUserId === user.id
+        ? user
+        : {
+            ...user,
+            id: effectiveUserId,
+            fullName: profileRes.data.full_name || user.fullName,
+            shortName: profileRes.data.full_name || user.shortName,
+          };
+
     return {
       mode: 'live',
       offlineReason: null,
       isAuthenticated: authInfo.isAuthenticated,
       authEmail: authInfo.email,
       authPhone: authInfo.phone,
-      user,
+      user: resolvedUser,
       profile: profileRes.data,
       notifications: notiRes.data ?? [],
       unreadCount: unreadRes.count ?? 0,

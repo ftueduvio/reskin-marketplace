@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
-import { PageHeader } from '@/components/shared/PageHeader';
-import { OrdersWorkbench, type FilterTab } from '@/components/escrow/OrdersWorkbench';
-import { getOrdersWorkbenchData } from '@/lib/data/orders';
+import { OrdersPageClient } from '@/components/pages/InstantPages';
+import type { FilterTab } from '@/components/escrow/OrdersWorkbench';
 import type { OfferDiscountPercent } from '@/types/database';
 
 export const metadata: Metadata = { title: 'Giao dịch & Ví bảo chứng' };
@@ -22,8 +21,7 @@ function firstParam(val: string | string[] | undefined): string | null {
 }
 
 export default async function OrdersPage({ searchParams }: OrdersPageProps) {
-  const [params, data] = await Promise.all([searchParams, getOrdersWorkbenchData()]);
-
+  const params = await searchParams;
   const tabRaw = firstParam(params.tab);
   const initialTab: FilterTab =
     tabRaw === 'locked' || tabRaw === 'inspection' || tabRaw === 'disputed' || tabRaw === 'completed'
@@ -35,22 +33,12 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
     discNum === 10 || discNum === 15 || discNum === 20 ? discNum : null;
 
   return (
-    <div className="animate-fade-up">
-      <PageHeader
-        eyebrow="Giao dịch bảo chứng"
-        title="Đơn hàng, Bàn giao mã QR & Ví bảo chứng"
-        description="Theo dõi tiến trình khóa tiền bảo chứng, bàn giao trực tiếp qua mã QR tại ĐH FTU, thời gian kiểm tra hàng 24 giờ và đề xuất trả giá."
-      />
-
-      <OrdersWorkbench
-        data={data}
-        initialOrderId={firstParam(params.orderId)}
-        initialProductId={firstParam(params.productId)}
-        initialTab={initialTab}
-        initialOpenWallet={firstParam(params.wallet) === '1'}
-        initialDiscount={initialDiscount}
-      />
-    </div>
+    <OrdersPageClient
+      initialOrderId={firstParam(params.orderId)}
+      initialProductId={firstParam(params.productId)}
+      initialTab={initialTab}
+      initialOpenWallet={firstParam(params.wallet) === '1'}
+      initialDiscount={initialDiscount}
+    />
   );
 }
-

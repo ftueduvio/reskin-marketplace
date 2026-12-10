@@ -2,7 +2,14 @@ import 'server-only';
 
 import { cookies } from 'next/headers';
 import { DEFAULT_DEMO_USER, type DemoUserOption } from './demo-users';
-import { computeInitials, type ActiveAuthUser } from './auth-storage';
+import {
+  CLIENT_SESSION_COOKIE_NAME,
+  computeInitials,
+  isValidUuid,
+  normalizeLoginEmail,
+  toDeterministicUuid,
+  type ActiveAuthUser,
+} from './auth-storage';
 
 export const DEMO_USER_COOKIE = 'reskin_demo_user';
 export const DEMO_COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
@@ -24,10 +31,12 @@ export function isSupabaseConfigured(): boolean {
   );
 }
 
-/** Đọc phiên người dùng đã đăng nhập từ cookie máy chủ (cập nhật khi Đăng ký / Đăng nhập / Đăng xuất). */
+/** Đọc phiên người dùng đã đăng nhập từ cookie máy chủ (ưu tiên httpOnly, fallback cookie 0ms từ client). */
 export async function getAuthSessionUser(): Promise<ActiveAuthUser | null> {
   const store = await cookies();
-  const raw = store.get(AUTH_SESSION_COOKIE)?.value;
+  const raw =
+    store.get(AUTH_SESSION_COOKIE)?.value ??
+    store.get(CLIENT_SESSION_COOKIE_NAME)?.value;
   if (!raw) return null;
   try {
     const parsed: unknown = JSON.parse(decodeURIComponent(raw));
@@ -39,13 +48,17 @@ export async function getAuthSessionUser(): Promise<ActiveAuthUser | null> {
       typeof (parsed as ActiveAuthUser).email === 'string'
     ) {
       const u = parsed as ActiveAuthUser;
+      // Bảo vệ tuyệt đối: không bao giờ truyền ID rác kiểu "instant-..." xuống truy vấn UUID của PostgreSQL
+      const safeId = isValidUuid(u.id)
+        ? u.id
+        : toDeterministicUuid(normalizeLoginEmail(u.email || u.fullName));
       return {
-        id: u.id,
+        id: safeId,
         fullName: u.fullName,
         phone: typeof u.phone === 'string' ? u.phone : '',
         email: u.email,
         initials: u.initials || computeInitials(u.fullName),
-        mode: u.mode === 'supabase' ? 'supabase' : 'local',
+        mode: isValidUuid(u.id) && u.mode === 'supabase' ? 'supabase' : 'local',
       };
     }
   } catch {

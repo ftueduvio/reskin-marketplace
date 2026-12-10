@@ -8,6 +8,7 @@ import { signOutAccountAction } from '@/actions/auth';
 import {
   INTRO_DONE_SESSION_KEY,
   INTRO_PENDING_SESSION_KEY,
+  PLAY_INTRO_SESSION_KEY,
   clearActiveLocalUser,
   computeInitials,
   getActiveLocalUser,
@@ -71,6 +72,7 @@ export function ProfileMenu({
       clearActiveLocalUser();
       clearQuizFlowState();
       try {
+        window.sessionStorage.removeItem(PLAY_INTRO_SESSION_KEY);
         window.sessionStorage.removeItem(INTRO_PENDING_SESSION_KEY);
         window.sessionStorage.removeItem(INTRO_DONE_SESSION_KEY);
       } catch {

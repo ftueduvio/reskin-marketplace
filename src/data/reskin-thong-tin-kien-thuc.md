@@ -79,7 +79,7 @@ Sản phẩm được cấp **3 mức an toàn** khi người bán nộp đủ 3
 3. **Ảnh cận cảnh Mã lô sản xuất (Batch Code)** dưới đáy chai/vỏ hộp khớp với đơn mua chính hãng.
 
 ### 4.2. Ví bảo chứng Escrow & Biểu phí minh bạch
-- Khi người mua chốt đơn (hoặc người bán chấp nhận **Smart Offer `-10% / -15% / -20%`** — khóa cứng trả giá quá `-20%`), 100% tổng thanh toán được khóa an toàn vào **Ví tạm giữ Escrow** của ReSkin.
+- Khi người mua chốt đơn đặt mua, 100% tổng thanh toán được giữ an toàn trong **Ví bảo chứng** của ReSkin.
 - Người bán nhìn thấy tiền đã khóa bảo chứng rồi mới đóng gói → **triệt tiêu rủi ro bom hàng & lừa chuyển cọc**.
 - **Biểu phí sàn vi mô** (khấu trừ vào tiền người bán khi giao dịch hoàn tất):
   - Đơn dưới `100.000đ`: `3.000đ`
@@ -91,7 +91,7 @@ Sản phẩm được cấp **3 mức an toàn** khi người bán nộp đủ 3
 
 ### 4.3. Quy trình QR Handshake 0đ tại ĐH FTU
 1. Người mua khóa tiền vào Ví Escrow trước khi hẹn gặp (chống bùng hẹn) và chọn điểm hẹn tại **ĐH FTU** (Cổng chính 91 Chùa Láng, Sảnh Thư viện, Sân nhà B).
-2. Có thể áp dụng mã ưu đãi `FREESHIP12` cho đơn QR Handshake từ `50.000đ`.
+2. Miễn phí vận chuyển `0đ` khi chọn **Nhận hàng trực tiếp tại khu vực**.
 3. Gặp trực tiếp kiểm tra sản phẩm tận tay (check mã lô, mùi, soi đèn flash).
 4. Ưng ý → Người mua mở app hiển thị **Mã QR / mã xác nhận 6 số** cho người bán quét/nhập → **Giải ngân tức thì** cho người bán với `0đ` ship.
 

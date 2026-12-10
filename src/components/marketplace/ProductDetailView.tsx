@@ -16,9 +16,7 @@ import {
   Maximize2,
   MessageCircle,
   PackageCheck,
-  Percent,
   Plus,
-  QrCode,
   ShieldAlert,
   Sparkles,
   Tag,
@@ -27,7 +25,6 @@ import type { MarketplaceProduct } from '@/lib/data/marketplace';
 import type { CompatibilityResult } from '@/lib/domain/compatibility';
 import type { RoutineConflict } from '@/lib/domain/conflict';
 import { getInciExplanation, lookupInciEntry } from '@/lib/domain/inci-dictionary';
-import { calculateSmartOfferPrices } from '@/lib/domain/escrow';
 import type { PaoStatusResult } from '@/lib/domain/pao';
 import { toggleSavedProductAction } from '@/actions/marketplace';
 import {
@@ -74,7 +71,6 @@ export function ProductDetailView({
   const compared = isInCompare(product.id);
 
   const verificationGuide = PRODUCT_CATEGORY_VERIFICATION_GUIDE[product.product_category];
-  const smartOffers = calculateSmartOfferPrices(product.price);
   const discountPct =
     product.original_price && product.original_price > product.price
       ? Math.round((1 - product.price / product.original_price) * 100)
@@ -613,34 +609,11 @@ export function ProductDetailView({
             </button>
           </div>
 
-          {/* Đề xuất trả giá -10% / -15% / -20% */}
-          <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3">
-            <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-slate-700">
-              <Percent className="size-3.5 text-jade-700" aria-hidden="true" />
-              Đề xuất trả giá
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              {smartOffers.map((opt) => (
-                <Link
-                  key={opt.discountPercent}
-                  href={`/orders?productId=${product.id}&offer=1&discount=${opt.discountPercent}`}
-                  className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-center transition hover:border-jade-700 hover:bg-jade-50/50"
-                >
-                  <p className="text-[11px] font-extrabold text-jade-700">{opt.label}</p>
-                  <p className="text-xs font-extrabold tabular-nums text-slate-900">
-                    {formatVnd(opt.offeredPrice)}
-                  </p>
-                </Link>
-              ))}
-            </div>
-          </div>
-
-          <Link href={`/checkout/${product.id}`} className="rs-btn-primary h-12 w-full text-base">
-            <QrCode className="size-4" aria-hidden="true" />
-            Đặt mua bảo chứng · {formatVnd(product.price)}
+          <Link href={`/checkout/${product.id}`} prefetch={true} className="rs-btn-primary h-12 w-full text-base">
+            Đặt mua
           </Link>
           <p className="text-center text-[11px] text-slate-500">
-            Hỗ trợ bàn giao trực tiếp qua mã QR miễn phí vận chuyển tại {product.meetup_area} hoặc giao hàng liên kết 16.000đ · Hoàn tiền 100% nếu sai mô tả
+            Hoàn tiền 100% nếu sai mô tả
           </p>
         </section>
       </div>

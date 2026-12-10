@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowDownLeft, ArrowUpRight, LoaderCircle, Lock, Plus, Wallet, X } from 'lucide-react';
 import type { WalletTransactionRow, WalletTxType } from '@/types/database';
 import { topupDemoWalletAction } from '@/actions/escrow';
+import { useReskinData } from '@/components/shared/ReskinDataContext';
 import { cn, formatVnd } from '@/lib/utils';
 
 interface WalletLedgerModalProps {
@@ -49,6 +50,7 @@ export function WalletLedgerModal({
   transactions,
 }: WalletLedgerModalProps) {
   const router = useRouter();
+  const { applyOptimisticWalletDelta, syncNow } = useReskinData();
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -71,7 +73,9 @@ export function WalletLedgerModal({
     startTransition(async () => {
       const res = await topupDemoWalletAction(500_000);
       if (res.ok) {
+        applyOptimisticWalletDelta(500_000, 0);
         setNotice(res.message ?? 'Đã nạp thêm 500.000đ vào Ví bảo chứng.');
+        syncNow();
         router.refresh();
       } else {
         setNotice(res.error);
@@ -152,7 +156,7 @@ export function WalletLedgerModal({
                 {formatVnd(escrowHeldBalance)}
               </p>
               <p className="mt-2 text-[11px] leading-relaxed text-amber-900/75">
-                Tiền khóa an toàn cho các đơn đang giao hoặc chờ bàn giao trực tiếp qua mã QR.
+                Tiền giữ an toàn cho các đơn đang giao hoặc chờ nhận hàng trực tiếp.
               </p>
             </div>
           </div>

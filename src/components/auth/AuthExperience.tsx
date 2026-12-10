@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   ArrowRight,
@@ -8,7 +8,6 @@ import {
   Check,
   Eye,
   EyeOff,
-  LoaderCircle,
   Lock,
   Mail,
   Phone,
@@ -16,30 +15,28 @@ import {
   Sparkles,
   User,
 } from 'lucide-react';
-import {
-  signInAccountAction,
-  syncLocalAuthSessionAction,
-} from '@/actions/auth';
-import type { RegisterApiResponse } from '@/app/api/auth/register/route';
-import { translateSupabaseAuthError } from '@/lib/auth-errors';
-import { createClient as createBrowserSupabase } from '@/lib/supabase/client';
+import type { InstantLoginApiResponse } from '@/app/api/auth/instant-login/route';
 import {
   INTRO_DONE_SESSION_KEY,
   INTRO_PENDING_SESSION_KEY,
+  PLAY_INTRO_SESSION_KEY,
   computeInitials,
+  deriveDisplayName,
   evaluatePasswordStrength,
   isLocalEmailTaken,
   isLocalPhoneTaken,
-  loginLocalUser,
+  normalizeLoginEmail,
   normalizePhone,
-  registerLocalUser,
+  notifyReskinDataSync,
   setActiveLocalUser,
+  toDeterministicUuid,
   validateEmail,
   validateFullName,
   validatePassword,
   validateVietnamPhone,
+  type ActiveAuthUser,
 } from '@/lib/auth-storage';
-import { clearQuizFlowState, setQuizFlowState } from '@/lib/skin-quiz-storage';
+import { setQuizFlowState } from '@/lib/skin-quiz-storage';
 import { cn } from '@/lib/utils';
 
 type AuthTab = 'register' | 'login';
@@ -69,7 +66,6 @@ const VALUE_PILLARS = [
 export function AuthExperience({ isSupabaseLive }: AuthExperienceProps) {
   const router = useRouter();
   const [tab, setTab] = useState<AuthTab>('register');
-  const [pending, startTransition] = useTransition();
 
   // Trạng thái biểu mẫu Tạo tài khoản
   const [fullName, setFullName] = useState('');
@@ -140,99 +136,9 @@ export function AuthExperience({ isSupabaseLive }: AuthExperienceProps) {
     setLoginError(null);
   };
 
-  const handleRegisterSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setTouched({ fullName: true, phone: true, email: true, password: true, terms: true });
-    setServerFieldError(null);
-
-    if (!isRegisterValid || pending) return;
-
-    const cleanName = fullName.trim();
-    const cleanPhone = normalizePhone(phone);
-    const cleanEmail = email.trim().toLowerCase();
-
-    startTransition(async () => {
-      // 1. Khi đã cấu hình Supabase: tạo tài khoản qua API server (email_confirm: true) để bỏ qua giới hạn gửi email,
-      //    sau đó phía client gọi signInWithPassword để đăng nhập ngay lập tức.
-      if (isSupabaseLive) {
-        try {
-          const response = await fetch('/api/auth/register', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              fullName: cleanName,
-              phone: cleanPhone,
-              email: cleanEmail,
-              password,
-            }),
-          });
-          const payload = (await response.json()) as RegisterApiResponse;
-
-          if (payload.ok) {
-            // Đăng nhập ngay trên trình duyệt bằng signInWithPassword
-            try {
-              const supabaseBrowser = createBrowserSupabase();
-              const { error: signInErr } = await supabaseBrowser.auth.signInWithPassword({
-                email: cleanEmail,
-                password,
-              });
-              if (signInErr) {
-                setServerFieldError({
-                  message: translateSupabaseAuthError(signInErr.message),
-                });
-                return;
-              }
-            } catch {
-              // Dự phòng gọi signInAccountAction nếu browser client chưa sẵn sàng
-              const fallbackSignIn = await signInAccountAction({ email: cleanEmail, password });
-              if (!fallbackSignIn.ok && !fallbackSignIn.fallbackLocal) {
-                setServerFieldError({ message: translateSupabaseAuthError(fallbackSignIn.error) });
-                return;
-              }
-            }
-
-            await syncLocalAuthSessionAction(payload.user);
-            setActiveLocalUser(payload.user);
-            clearQuizFlowState();
-            router.push('/skin-quiz');
-            router.refresh();
-            return;
-          }
-
-          if (!payload.fallbackLocal) {
-            setServerFieldError({
-              field: payload.field ?? (/email/i.test(payload.error) ? 'email' : undefined),
-              message: translateSupabaseAuthError(payload.error),
-            });
-            return;
-          }
-        } catch {
-          // Không gọi được API mạng -> rơi xuống chế độ cục bộ
-        }
-      }
-
-      // 2. Chế độ cục bộ: lưu vào localStorage (`reskin_users` + `reskin_active_user`) và đồng bộ cookie server
-      const localRes = await registerLocalUser({
-        fullName: cleanName,
-        phone: cleanPhone,
-        email: cleanEmail,
-        password,
-      });
-
-      if (!localRes.ok) {
-        setServerFieldError({ field: localRes.field, message: localRes.error });
-        return;
-      }
-
-      await syncLocalAuthSessionAction(localRes.user);
-      clearQuizFlowState();
-      router.push('/skin-quiz');
-      router.refresh();
-    });
-  };
-
   const triggerPostLoginIntro = () => {
     try {
+      window.sessionStorage.setItem(PLAY_INTRO_SESSION_KEY, 'true');
       window.sessionStorage.setItem(INTRO_PENDING_SESSION_KEY, 'true');
       window.sessionStorage.removeItem(INTRO_DONE_SESSION_KEY);
     } catch {
@@ -240,49 +146,107 @@ export function AuthExperience({ isSupabaseLive }: AuthExperienceProps) {
     }
   };
 
+  /**
+   * Đồng bộ ngầm với Supabase ở chế độ keepalive (không chặn chuyển trang 0ms).
+   * Khi có phản hồi thật (UUID gốc, số dư ví thật, hồ sơ Supabase), tự cập nhật lại bộ nhớ đệm & Context.
+   */
+  const fireBackgroundSupabaseSync = (payload: {
+    identifier: string;
+    password: string;
+    fullName?: string;
+    phone?: string;
+  }) => {
+    void fetch('/api/auth/instant-login', {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+      .then((res) => (res.ok ? (res.json() as Promise<InstantLoginApiResponse>) : null))
+      .then((data) => {
+        if (data?.ok) {
+          setActiveLocalUser(data.user);
+          notifyReskinDataSync();
+        }
+      })
+      .catch(() => {
+        // Mạng yếu/offline: phiên cục bộ UUID chuẩn vẫn vận hành hoàn hảo
+      });
+  };
+
+  /** Đăng ký tức thì 0ms (Local-First) + đồng bộ ngầm với Supabase */
+  const handleRegisterSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setTouched({ fullName: true, phone: true, email: true, password: true, terms: true });
+    setServerFieldError(null);
+
+    if (!isRegisterValid) return;
+
+    const cleanName = fullName.trim();
+    const cleanPhone = normalizePhone(phone);
+    const cleanEmail = normalizeLoginEmail(email);
+
+    // 1. Khởi tạo ngay phiên cục bộ 0ms với UUID v4 tất định chuẩn RFC 4122
+    const instantUser: ActiveAuthUser = {
+      id: toDeterministicUuid(cleanEmail),
+      fullName: cleanName,
+      phone: cleanPhone,
+      email: cleanEmail,
+      initials: computeInitials(cleanName),
+      mode: 'local',
+    };
+    setActiveLocalUser(instantUser);
+    setQuizFlowState('skipped');
+    triggerPostLoginIntro();
+
+    // 2. Đồng bộ ngầm tạo tài khoản thật lên Supabase (keepalive: true)
+    fireBackgroundSupabaseSync({
+      identifier: cleanEmail,
+      password,
+      fullName: cleanName,
+      phone: cleanPhone,
+    });
+
+    // 3. Chuyển trang tức thì (< 50ms) sang / để phát ngay hoạt ảnh 5 giây
+    router.replace('/');
+  };
+
+  /** Đăng nhập tức thì 0ms (Local-First) — không chặn sai mật khẩu, không chờ mạng */
   const handleLoginSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoginTouched({ identifier: true, password: true });
     setLoginError(null);
 
-    if (loginErrors.identifier || loginErrors.password || pending) return;
+    if (loginErrors.identifier || loginErrors.password) return;
 
     const identifier = loginIdentifier.trim();
+    const normalizedEmail = normalizeLoginEmail(identifier);
+    const displayName = deriveDisplayName(identifier);
+    const phoneGuess = /^0\d{9}$/.test(normalizePhone(identifier))
+      ? normalizePhone(identifier)
+      : '';
 
-    startTransition(async () => {
-      // 1. Gọi server action đăng nhập thuận tiện (tự khớp Supabase hoặc kích hoạt phiên ngay, không chặn sai mật khẩu)
-      try {
-        const serverRes = await signInAccountAction({
-          email: identifier,
-          password: loginPassword,
-        });
+    // 1. Tạo ngay UUID v4 tất định từ email, lưu localStorage + document.cookie trong 0ms
+    const instantUser: ActiveAuthUser = {
+      id: toDeterministicUuid(normalizedEmail),
+      fullName: displayName,
+      phone: phoneGuess,
+      email: normalizedEmail,
+      initials: computeInitials(displayName),
+      mode: 'local',
+    };
+    setActiveLocalUser(instantUser);
+    setQuizFlowState('completed');
+    triggerPostLoginIntro();
 
-        if (serverRes.ok) {
-          setActiveLocalUser(serverRes.user);
-          setQuizFlowState('completed');
-          triggerPostLoginIntro();
-          router.push('/');
-          router.refresh();
-          return;
-        }
-      } catch {
-        // Rơi xuống chế độ cục bộ nếu kết nối server gặp sự cố
-      }
-
-      // 2. Dự phòng cục bộ: luôn cấp phiên hợp lệ, không chặn mật khẩu
-      const localRes = await loginLocalUser({
-        identifier,
-        password: loginPassword,
-      });
-
-      if (localRes.ok) {
-        await syncLocalAuthSessionAction(localRes.user);
-        setQuizFlowState('completed');
-        triggerPostLoginIntro();
-        router.push('/');
-        router.refresh();
-      }
+    // 2. Đồng bộ ngầm với Supabase (keepalive: true) để lấy UUID thật, số dư ví thật & lịch sử đơn
+    fireBackgroundSupabaseSync({
+      identifier,
+      password: loginPassword,
     });
+
+    // 3. Chuyển hướng tức thì (< 50ms) về / để phát ngay hoạt ảnh mở đầu 5 giây
+    router.replace('/');
   };
 
   return (
@@ -654,20 +618,10 @@ export function AuthExperience({ isSupabaseLive }: AuthExperienceProps) {
 
               <button
                 type="submit"
-                disabled={pending}
                 className="rs-btn-primary h-11 w-full text-sm font-bold"
               >
-                {pending ? (
-                  <>
-                    <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-                    Đang tạo tài khoản…
-                  </>
-                ) : (
-                  <>
-                    Tạo tài khoản
-                    <ArrowRight className="size-4" aria-hidden="true" />
-                  </>
-                )}
+                Tạo tài khoản
+                <ArrowRight className="size-4" aria-hidden="true" />
               </button>
 
               <p className="text-center text-xs text-slate-500">
@@ -786,20 +740,10 @@ export function AuthExperience({ isSupabaseLive }: AuthExperienceProps) {
 
               <button
                 type="submit"
-                disabled={pending}
                 className="rs-btn-primary h-11 w-full text-sm font-bold"
               >
-                {pending ? (
-                  <>
-                    <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-                    Đang đăng nhập…
-                  </>
-                ) : (
-                  <>
-                    Đăng nhập
-                    <ArrowRight className="size-4" aria-hidden="true" />
-                  </>
-                )}
+                Đăng nhập
+                <ArrowRight className="size-4" aria-hidden="true" />
               </button>
 
               <p className="text-center text-xs text-slate-500">

@@ -1,12 +1,15 @@
+'use client';
+
 import Link from 'next/link';
 import { Plus, Search, Wallet } from 'lucide-react';
-import { getViewer } from '@/lib/data/viewer';
+import { computeInitials } from '@/lib/auth-storage';
 import { SKIN_TYPE_LABEL } from '@/lib/skin-profile-options';
 import { formatVnd } from '@/lib/utils';
 import { Logo } from './Logo';
 import { NavLinks } from './NavLinks';
 import { NotificationBell } from './NotificationBell';
 import { ProfileMenu } from './ProfileMenu';
+import { useReskinData } from './ReskinDataContext';
 
 function formatCompactWallet(balance: number): string {
   if (balance <= 0) return '0đ';
@@ -20,11 +23,13 @@ function formatCompactWallet(balance: number): string {
   return `${balance}đ`;
 }
 
-/** Top Navbar đồng bộ Wireframe 01 & Trynest: logo · tìm kiếm lớn · đăng bán · chuông · ví · hồ sơ. */
-export async function Navbar() {
-  const viewer = await getViewer();
-  const skinLabel = viewer.profile.digital_skin_id
-    ? SKIN_TYPE_LABEL[viewer.profile.digital_skin_id.skin_type]
+/** Top Navbar 0ms Local-First: đọc trực tiếp từ ReskinDataProvider, gắn prefetch={true} cho mọi tuyến đường. */
+export function Navbar() {
+  const { profile, authUser, notifications, unreadCount } = useReskinData();
+  const displayName = profile.full_name || authUser?.fullName || 'Thành viên ReSkin';
+  const initials = authUser?.initials || computeInitials(displayName);
+  const skinLabel = profile.digital_skin_id
+    ? SKIN_TYPE_LABEL[profile.digital_skin_id.skin_type]
     : null;
 
   return (
@@ -42,7 +47,10 @@ export async function Navbar() {
             Tìm kiếm sản phẩm
           </label>
           <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400 sm:left-3.5" aria-hidden="true" />
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400 sm:left-3.5"
+              aria-hidden="true"
+            />
             <input
               id="global-search"
               name="q"
@@ -58,52 +66,59 @@ export async function Navbar() {
         </form>
 
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-          <Link href="/sell" className="rs-btn-primary hidden h-10 sm:inline-flex">
+          <Link href="/sell" prefetch={true} className="rs-btn-primary hidden h-10 sm:inline-flex">
             <Plus className="size-4" aria-hidden="true" />
             Đăng bán
           </Link>
-          <Link href="/sell" className="rs-btn-primary size-9 shrink-0 !p-0 sm:hidden" aria-label="Đăng bán">
+          <Link
+            href="/sell"
+            prefetch={true}
+            className="rs-btn-primary size-9 shrink-0 !p-0 sm:hidden"
+            aria-label="Đăng bán"
+          >
             <Plus className="size-4.5" aria-hidden="true" />
           </Link>
 
-          <NotificationBell notifications={viewer.notifications} unreadCount={viewer.unreadCount} />
+          <NotificationBell notifications={notifications} unreadCount={unreadCount} />
 
           {/* Badge số dư ví gọn trên mobile/tablet (< lg) */}
           <Link
             href="/orders?wallet=1"
+            prefetch={true}
             className="inline-flex h-9 items-center gap-1 rounded-xl border border-slate-200 bg-white px-2 text-xs font-bold tabular-nums text-forest-900 transition hover:border-jade-200 hover:bg-jade-50/50 sm:h-10 sm:px-2.5 lg:hidden"
             title="Mở lịch sử Ví bảo chứng"
           >
             <Wallet className="size-3.5 shrink-0 text-jade-700" aria-hidden="true" />
-            <span>{formatCompactWallet(viewer.profile.wallet_balance)}</span>
+            <span>{formatCompactWallet(profile.wallet_balance)}</span>
           </Link>
 
           {/* Badge số dư ví đầy đủ trên desktop (>= lg) */}
           <Link
             href="/orders?wallet=1"
+            prefetch={true}
             className="hidden h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold tabular-nums text-forest-900 transition hover:border-jade-200 hover:bg-jade-50/50 lg:flex"
             title={
-              viewer.profile.escrow_held_balance > 0
-                ? `Khả dụng ${formatVnd(viewer.profile.wallet_balance)} · Đang tạm giữ ${formatVnd(viewer.profile.escrow_held_balance)}`
+              profile.escrow_held_balance > 0
+                ? `Khả dụng ${formatVnd(profile.wallet_balance)} · Đang tạm giữ ${formatVnd(profile.escrow_held_balance)}`
                 : 'Mở lịch sử Ví bảo chứng'
             }
           >
             <Wallet className="size-4 text-jade-700" aria-hidden="true" />
-            <span>{formatVnd(viewer.profile.wallet_balance)}</span>
-            {viewer.profile.escrow_held_balance > 0 && (
+            <span>{formatVnd(profile.wallet_balance)}</span>
+            {profile.escrow_held_balance > 0 && (
               <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
-                Khóa {formatVnd(viewer.profile.escrow_held_balance)}
+                Khóa {formatVnd(profile.escrow_held_balance)}
               </span>
             )}
           </Link>
 
           <ProfileMenu
-            userName={viewer.profile.full_name || viewer.user.shortName}
-            initials={viewer.user.initials}
-            email={viewer.authEmail}
-            phone={viewer.authPhone}
+            userName={displayName}
+            initials={initials}
+            email={authUser?.email ?? null}
+            phone={authUser?.phone ?? null}
             skinLabel={skinLabel}
-            walletBalance={viewer.profile.wallet_balance}
+            walletBalance={profile.wallet_balance}
           />
         </div>
       </div>

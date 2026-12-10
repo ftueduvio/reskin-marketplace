@@ -49,7 +49,7 @@ interface AssistantResponsePayload {
 const FALLBACK_KNOWLEDGE = [
   'Kiến thức nền tảng ReSkin: Không dùng AHA/BHA hoặc Benzoyl Peroxide chung buổi với Retinoids; chỉ dùng Retinoids buổi tối (PM); Vitamin C + Niacinamide nên chờ 15–20 phút hoặc tách sáng/tối.',
   'PAO: Chặn đăng hàng hết hạn HSD/PAO; son kem/cushion chỉ duyệt nguyên seal hoặc mới swatch 1–2 lần (90–95%).',
-  'Chính sách giao dịch: 3 mức an toàn (ảnh kiểm chứng dung tích + hóa đơn chính hãng + Mã lô sản xuất); Bàn giao trực tiếp qua mã QR tại ĐH Ngoại thương (FTU) phí vận chuyển 0đ; Giao hàng nội thành 16.000đ có 24h thẩm định; Bom hàng phạt 32.000đ.',
+  'Chính sách giao dịch: 3 mức an toàn (ảnh kiểm chứng dung tích + hóa đơn chính hãng + Mã lô sản xuất); Nhận hàng trực tiếp tại ĐH Ngoại thương (FTU) phí vận chuyển 0đ; Giao hàng nội thành 16.000đ có 24h thẩm định; Bom hàng phạt 32.000đ.',
 ].join('\n');
 
 async function fetchActiveVouchers(): Promise<VoucherRow[]> {
@@ -169,7 +169,7 @@ function buildDeterministicReply(params: {
         '2. **Soi bảng thành phần INCI & lọc dị ứng:** Kiểm tra cồn khô, hương liệu và Personal Blacklist.',
         '3. **Cảnh báo xung đột hoạt chất:** Phát hiện rủi ro khi dùng chung Retinol, BHA, AHA, Vitamin C, Benzoyl Peroxide.',
         '4. **Kiểm tra hạn mở nắp (PAO) & soi đèn flash:** Giải thích hạn dùng thực tế và quy chuẩn vệ sinh.',
-        '5. **Tra mã giảm giá & giao nhận 0đ:** Điều kiện mã `FREESHIP12`, `SHIPZERO16`, `RESKIN10` và điểm hẹn QR Handshake.',
+        '5. **Hướng dẫn giao nhận 0đ:** Nhận hàng trực tiếp tại khu vực ĐH FTU, Cầu Giấy, Đống Đa hoặc giao hàng liên kết 16.000đ.',
         '6. **Hướng dẫn đăng bán đạt 3 mức an toàn:** Quét vỏ hộp/mã vạch, chụp hóa đơn, mã lô sản xuất và ảnh soi đèn flash.',
         '7. **Bảo vệ giao dịch Escrow 24h:** Giữ tiền 24 giờ thẩm định, báo bom hàng đền bù 32.000đ và khiếu nại Trọng tài.',
       ].join('\n'),
@@ -188,8 +188,8 @@ function buildDeterministicReply(params: {
       reply: [
         'Lộ trình 4 bước dùng **ReSkin** gọn nhẹ cho bạn mới:',
         '1. **Bước 1 — Tạo Hồ sơ Da (45 giây):** Hoàn thành 4 câu hỏi về loại da, sắc độ da, lịch sử kích ứng và hoạt chất đang dùng để hệ thống chấm điểm tương thích (0–100) cho toàn bộ 50 sản phẩm.',
-        '2. **Bước 2 — Lọc & So sánh:** Dùng **Bộ lọc thông minh** bên trái (khu vực ĐH FTU / Cầu Giấy / Đống Đa, nhóm sản phẩm, dung tích, 3 mức an toàn). Bấm **`+ So sánh`** tối đa 3 món hoặc **Trả giá** ngay trên trang sản phẩm.',
-        '3. **Bước 3 — Đặt mua qua Ví bảo chứng:** Tiền được khóa tạm giữ trên ReSkin. Gặp mặt đồng kiểm & quét mã QR (**0đ vận chuyển**) hoặc giao nội thành, có thêm **24 giờ thẩm định** trước khi giải ngân.',
+        '2. **Bước 2 — Lọc & So sánh:** Dùng **Bộ lọc thông minh** bên trái (khu vực ĐH FTU / Cầu Giấy / Đống Đa, nhóm sản phẩm, dung tích, 3 mức an toàn). Bấm **`+ So sánh`** tối đa 3 món để đối chiếu trực quan.',
+        '3. **Bước 3 — Đặt mua qua Ví bảo chứng:** Tiền được giữ an toàn trên ReSkin. Chọn nhận hàng trực tiếp (**0đ vận chuyển**) hoặc giao nội thành, có thêm **24 giờ thẩm định** trước khi giải ngân.',
         '4. **Bước 4 — Đăng bán & Tủ đồ sản phẩm của bạn:** Bấm **`+ Đăng bán`** để quét vỏ hộp đạt **3 mức an toàn**, hoặc vào **Tủ đồ sản phẩm của bạn → Rà soát sản phẩm đang dùng** để quét mã vạch (Open Beauty Facts) tìm chất gây kích ứng.',
       ].join('\n'),
       source: 'domain',
@@ -376,25 +376,20 @@ function buildDeterministicReply(params: {
 
   // 3. QR Handshake, Giao dịch trực tiếp, Ví Escrow, Voucher, Bom hàng / Khiếu nại
   if (
-    /(quet ma qr|handshake|giao dich truc tiep|escrow|bao chung|van chuyen|mien phi van chuyen|voucher|ma giam gia|freeship12|bom hang|khieu nai|phi san)/i.test(
+    /(giao dich truc tiep|nhan truc tiep|escrow|bao chung|van chuyen|mien phi van chuyen|bom hang|khieu nai|phi san)/i.test(
       qAscii
     )
   ) {
     if (/(bom hang|bung hen|tranh chap|khieu nai)/i.test(qAscii)) {
       return {
-        reply: `⚖️ **Cơ chế bảo vệ & chế tài ReSkin:**\n1. Nếu người mua **bom hàng / bùng hẹn**: Hệ thống trích ngay **${formatVnd(NO_SHOW_PENALTY_AMOUNT)}** từ tiền khóa Escrow đền bù người bán, cộng 1 gậy vi phạm và mở bán lại sản phẩm.\n2. Nếu nhận hàng **vỡ/rò rỉ, sai Batch Code (hàng giả) hoặc hụt dung tích >30%**: Mở khiếu nại trong **24 giờ thẩm định** để Trọng tài hoàn tiền **100%**.\n3. Khiếu nại cảm tính sẽ bị từ chối và khóa mã giảm giá 30 ngày nếu cố tình gian dối.`,
+        reply: `⚖️ **Cơ chế bảo vệ & chế tài ReSkin:**\n1. Nếu người mua **bom hàng / bùng hẹn**: Hệ thống trích ngay **${formatVnd(NO_SHOW_PENALTY_AMOUNT)}** từ Ví bảo chứng đền bù người bán, cộng 1 gậy vi phạm và mở bán lại sản phẩm.\n2. Nếu nhận hàng **vỡ/rò rỉ, sai mã lô (hàng giả) hoặc hụt dung tích >30%**: Mở khiếu nại trong **24 giờ thẩm định** để Trọng tài hoàn tiền **100%**.\n3. Khiếu nại cảm tính sẽ bị từ chối nếu không có bằng chứng khách quan.`,
         source: 'domain',
         suggestedProducts: [],
       };
     }
 
-    const freeship = params.vouchers.find((v) => v.code === 'FREESHIP12');
-    const voucherNote = freeship
-      ? `\n\n🎟️ **Voucher đang mở:** Mã \`${freeship.code}\` — ${freeship.description}`
-      : '';
-
     return {
-      reply: `🤝 **Giao dịch trực tiếp QR Handshake 0đ & Ví Escrow ReSkin:**\n1. Người mua khóa 100% tiền vào **Ví tạm giữ Escrow** trước khi hẹn gặp tại ĐH Ngoại thương (FTU), Cầu Giấy hoặc Đống Đa.\n2. Gặp mặt đồng kiểm vỏ hộp, mã lô và dung tích thực.\n3. Ưng ý → Quét **mã QR / OTP 6 số** xác nhận bàn giao với **0đ phí vận chuyển**, kèm **24 giờ thẩm định** trước khi giải ngân!\n4. Giao hàng nội thành: phí cố định **${formatVnd(DELIVERY_SHIPPING_FEE)}** kèm 24h thẩm định.${voucherNote}`,
+      reply: `🤝 **Nhận hàng trực tiếp 0đ & Ví bảo chứng ReSkin:**\n1. Tiền thanh toán được giữ an toàn trong **Ví bảo chứng** trước khi hẹn gặp tại ĐH Ngoại thương (FTU), Cầu Giấy hoặc Đống Đa.\n2. Gặp mặt đồng kiểm vỏ hộp, mã lô sản xuất và dung tích thực tế.\n3. Ưng ý → Xác nhận đã nhận hàng với **0đ phí vận chuyển**, kèm **24 giờ thẩm định** trước khi giải ngân!\n4. Giao hàng nội thành: phí cố định **${formatVnd(DELIVERY_SHIPPING_FEE)}** kèm 24h thẩm định.`,
       source: 'domain',
       suggestedProducts: [],
     };

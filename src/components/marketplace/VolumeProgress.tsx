@@ -62,7 +62,7 @@ export function VolumeProgress({
 
       {showCaption && (
         <p className="mt-1.5 text-[11px] leading-snug text-slate-500">
-          Đã kiểm chứng thực tế qua ảnh soi đèn flash / cận cảnh đầu cọ
+          Đã kiểm chứng thực tế
         </p>
       )}
     </div>

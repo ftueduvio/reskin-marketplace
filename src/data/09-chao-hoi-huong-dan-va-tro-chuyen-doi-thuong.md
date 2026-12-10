@@ -37,8 +37,8 @@ Khi người dùng hỏi *"Bạn có thể giúp gì cho tôi?"*, *"Bạn làm �
    - *Ví dụ thử ngay:* `"Mình đang dùng Retinol thì có mua thêm BHA trên sàn được không?"`
 4. **Kiểm tra hạn mở nắp (PAO) & tiêu chuẩn vệ sinh:** Giải thích cách tính hạn dùng thực tế sau khi mở nắp, phương pháp soi đèn flash kiểm tra dung tích chai vỏ đục và quy định chống nhiễm khuẩn.
    - *Ví dụ thử ngay:* `"Soi đèn flash kiểm chứng dung tích chai đục làm thế nào?"`
-5. **Tra cứu mã giảm giá & giao nhận trực tiếp 0đ ship:** Kiểm tra điều kiện áp dụng mã `FREESHIP12`, `NEWRESKIN20`, `FTUPOINT15` và điểm hẹn gặp mặt quét mã QR tại ĐH Ngoại thương (91 Chùa Láng), Cầu Giấy, Đống Đa.
-   - *Ví dụ thử ngay:* `"Mã FREESHIP12 áp dụng cho đơn như thế nào?"`
+5. **Hướng dẫn giao nhận trực tiếp 0đ ship:** Nhận hàng trực tiếp tại ĐH Ngoại thương (91 Chùa Láng), Cầu Giấy, Đống Đa hoặc giao nội thành Hà Nội 16.000đ.
+   - *Ví dụ thử ngay:* `"Nhận hàng trực tiếp tại ĐH FTU như thế nào?"`
 6. **Hướng dẫn đăng bán đạt 3 mức an toàn & định giá bán lại:** Hướng dẫn chụp hóa đơn gốc, mã lô sản xuất và ảnh soi đèn flash để tin đăng lên top uy tín.
    - *Ví dụ thử ngay:* `"Làm sao để sản phẩm đăng bán được gắn 3 mức an toàn?"`
 7. **Bảo vệ giao dịch Ví bảo chứng & xử lý sự cố:** Hướng dẫn cơ chế giữ tiền 24 giờ thẩm định, xử lý khi bị bom hàng (đền bù 32.000đ) và gửi bằng chứng khiếu nại tới Trọng tài 3 bên.
@@ -64,10 +64,9 @@ Khi người dùng hỏi *"Tôi sử dụng web thế nào?"*, *"Mới vào tran
 
 ### 2.2. Hướng dẫn chi tiết quy trình Mua hàng an toàn (6 bước)
 1. **Chọn sản phẩm & kiểm tra chứng từ:** Mở trang chi tiết sản phẩm, bấm **Phóng to đối chiếu** để xem ảnh soi đèn flash dung tích thực, hóa đơn mua chính hãng và thanh tiến trình hạn mở nắp PAO.
-2. **Thương lượng giá (nếu muốn):** Bấm nút **Trả giá** ngay trên trang sản phẩm để gửi mức giá đề xuất (hệ thống hỗ trợ mức trả giá từ 70% giá niêm yết trở lên để đảm bảo văn minh).
-3. **Đặt mua & Khóa tiền qua Ví bảo chứng:** Bấm **Đặt mua**, chọn phương thức **Giao nhận trực tiếp QR Handshake (0đ ship)** hoặc giao nội thành, nhập mã giảm giá (ví dụ `FREESHIP12` cho đơn từ 50.000đ) và xác nhận. Tiền được khóa tạm giữ an toàn trên ReSkin chứ chưa chuyển ngay cho người bán.
-4. **Nhắn tin hẹn địa điểm công cộng:** Trao đổi giờ và điểm hẹn công cộng trong khung chat nội bộ của đơn hàng (ví dụ: Cổng chính ĐH FTU 91 Chùa Láng, Sảnh nhà A, Thư viện...).
-5. **Gặp mặt đồng kiểm & Quét mã QR bàn giao:** Kiểm tra tận tay vỏ hộp, mã lô Batch Code và dung tích thực; sau đó mở chi tiết đơn hàng đưa mã QR (hoặc đọc mã OTP 6 số) cho người bán quét xác nhận đã trao hàng.
+2. **Đặt mua qua Ví bảo chứng:** Bấm **Đặt mua**, chọn phương thức **Nhận hàng trực tiếp tại khu vực (0đ ship)** hoặc giao nội thành 16.000đ và bấm **Xác nhận đặt hàng**. Tiền được giữ an toàn trên ReSkin chứ chưa chuyển ngay cho người bán.
+3. **Nhắn tin hẹn địa điểm công cộng:** Trao đổi giờ và điểm hẹn công cộng trong khung chat nội bộ của đơn hàng (ví dụ: Cổng chính ĐH FTU 91 Chùa Láng, Sảnh nhà A, Thư viện...).
+4. **Gặp mặt đồng kiểm & Xác nhận nhận hàng:** Kiểm tra tận tay vỏ hộp, mã lô sản xuất và dung tích thực tế rồi xác nhận đã nhận hàng.
 6. **Thẩm định 24 giờ & Hoàn tất:** Sau khi quét QR, bạn có thêm **24 giờ thẩm định** để dùng thử trên vùng da nhỏ. Nếu hài lòng, bấm **Xác nhận hoàn tất** để giải ngân cho người bán (hoặc hệ thống tự giải ngân sau 24 giờ).
 
 ### 2.3. Hướng dẫn chi tiết quy trình Đăng bán mỹ phẩm dư dùng (6 bước)
@@ -118,7 +117,7 @@ Khi người dùng hỏi *"Tôi sử dụng web thế nào?"*, *"Mới vào tran
 - **Hỏi:** *"Mình là sinh viên ngân sách eo hẹp dưới 100k – 150k thì có mua được mỹ phẩm chính hãng trên này không?"*
   - **Trả lời:** Rất nhiều lựa chọn phù hợp! Vì là đồ pass lại từ các bạn sinh viên mua nhầm loại da hoặc dùng chưa hết, nhiều sản phẩm chính hãng dung tích còn 60%–85% được niêm yết chỉ từ **75.000đ đến 150.000đ** (tiết kiệm 45%–70% so với mua mới), lại được miễn 100% phí vận chuyển nếu hẹn gặp trực tiếp.
 - **Hỏi:** *"Mình học ở ĐH Ngoại thương (91 Chùa Láng) / Cầu Giấy / Đống Đa thì nhận hàng thế nào cho tiết kiệm?"*
-  - **Trả lời:** Bạn nên chọn hình thức **Giao nhận trực tiếp QR Handshake (0đ ship)** và lọc khu vực nhận tương ứng (*ĐH FTU*, *Cầu Giấy* hoặc *Đống Đa*). Hai bên hẹn gặp ngay tại cổng trường, sảnh nhà học hoặc quán cà phê công cộng để kiểm tra hàng tận tay mà không mất đồng phí ship nào. Ngoài ra, nếu đơn có phí vận chuyển, bạn có thể nhập mã **`FREESHIP12`** (giảm 12.000đ cho đơn từ 50.000đ, hạn đến 30/11/2026).
+  - **Trả lời:** Bạn nên chọn hình thức **Nhận hàng trực tiếp tại khu vực (0đ ship)** và lọc khu vực nhận tương ứng (*ĐH FTU*, *Cầu Giấy* hoặc *Đống Đa*). Hai bên hẹn gặp ngay tại cổng trường, sảnh nhà học hoặc quán cà phê công cộng để kiểm tra hàng tận tay mà không mất đồng phí vận chuyển nào.
 - **Hỏi:** *"Mình vừa đặt mua xong nhưng người bán mãi không phản hồi hoặc bùng hẹn thì sao?"*
   - **Trả lời:** Nếu người bán chưa xác nhận chuẩn bị hàng, bạn có thể bấm hủy đơn để nhận lại 100% tiền khóa trong Ví bảo chứng ngay lập tức. Ngược lại, nếu người mua đặt đơn mà bùng hẹn quá 20 phút không lý do, người bán bấm **Báo cáo bom hàng** sẽ được hệ thống trích **32.000đ** từ tiền khóa của người mua để đền bù chi phí đi lại.
 

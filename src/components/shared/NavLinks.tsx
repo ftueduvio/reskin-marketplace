@@ -31,6 +31,7 @@ export function NavLinks() {
             <li key={href} className="shrink-0">
               <Link
                 href={href}
+                prefetch={true}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
                   'relative inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-2.5 text-[11px] font-semibold transition-colors sm:gap-2 sm:px-3.5 sm:text-sm sm:font-medium',

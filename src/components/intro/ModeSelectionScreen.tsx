@@ -20,7 +20,7 @@ export function ModeSelectionScreen({
       role="dialog"
       aria-modal="true"
       aria-label="Chọn trải nghiệm ReSkin"
-      className="fixed inset-0 z-[90] flex flex-col overflow-y-auto bg-[#FAF9F6]"
+      className="fixed inset-0 z-[140] flex flex-col overflow-y-auto bg-[#FAF9F6]"
     >
       {/* Thanh đầu trang với Logo ReSkin gọn gàng ở góc trên bên trái */}
       <header className="shrink-0 border-b border-slate-200/70 bg-white/95 px-4 py-3.5 sm:px-8">

@@ -2,11 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { LoaderCircle } from 'lucide-react';
-import { syncLocalAuthSessionAction } from '@/actions/auth';
+import type { InstantLoginApiResponse } from '@/app/api/auth/instant-login/route';
 import { useAuthSession } from '@/components/shared/AuthSessionContext';
-import { getActiveLocalUser } from '@/lib/auth-storage';
-import { getQuizFlowState, markQuizCompleted } from '@/lib/skin-quiz-storage';
+import {
+  getActiveLocalUser,
+  isValidUuid,
+  notifyReskinDataSync,
+  setActiveLocalUser,
+} from '@/lib/auth-storage';
 
 interface HomeQuizGateProps {
   readonly isServerAuthenticated: boolean;
@@ -15,75 +18,55 @@ interface HomeQuizGateProps {
 }
 
 /**
- * Điều phối phiên truy cập tại trang chủ (/):
- * - Nếu phiên đã được xác thực trên server hoặc trong AuthSessionContext -> hiển thị ngay 0ms (không chặn giao diện khi đổi tab).
- * - Nếu chưa đăng nhập -> chuyển sang `/auth`.
- * - Nếu đã đăng nhập nhưng chưa làm/bỏ qua khảo sát da -> chuyển sang `/skin-quiz`.
+ * Điều phối phiên truy cập tại trang chủ (/) theo mô hình Local-First 0ms:
+ * - Hiển thị giao diện ngay lập tức ở khung hình đầu tiên (không bao giờ hiện màn hình trắng hay spinner chặn).
+ * - Chỉ chuyển sang /auth nếu chưa có phiên trong cả localStorage lẫn server.
+ * - Tự động đồng bộ ngầm nếu phát hiện ID cũ không đúng chuẩn UUID.
  */
 export function HomeQuizGate({
   isServerAuthenticated,
-  hasSkinId,
   children,
 }: HomeQuizGateProps) {
   const router = useRouter();
-  const { sessionVerified, markSessionVerified } = useAuthSession();
-  const [allowed, setAllowed] = useState<boolean>(
-    sessionVerified || (isServerAuthenticated && hasSkinId)
-  );
+  const { markSessionVerified } = useAuthSession();
+  const [redirecting, setRedirecting] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
+    const localUser = getActiveLocalUser();
 
-    const verifyAccess = async () => {
-      const localUser = getActiveLocalUser();
+    if (!localUser && !isServerAuthenticated) {
+      setRedirecting(true);
+      router.replace('/auth');
+      return;
+    }
 
-      // 1. Chưa đăng nhập -> điều hướng ngay sang /auth
-      if (!localUser && !isServerAuthenticated) {
-        router.replace('/auth');
-        return;
-      }
+    markSessionVerified();
 
-      // 2. Có phiên localStorage nhưng cookie server chưa có -> đồng bộ lên server rồi làm mới
-      if (localUser && !isServerAuthenticated) {
-        await syncLocalAuthSessionAction(localUser);
-        if (!cancelled) {
-          router.refresh();
-        }
-      }
+    // Tự chữa lành ngầm nếu localStorage còn sót mã ID cũ không phải UUID
+    if (localUser && !isValidUuid(localUser.id)) {
+      void fetch('/api/auth/instant-login', {
+        method: 'POST',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          identifier: localUser.email || localUser.fullName,
+          password: '',
+        }),
+      })
+        .then((res) => (res.ok ? (res.json() as Promise<InstantLoginApiResponse>) : null))
+        .then((payload) => {
+          if (payload?.ok) {
+            setActiveLocalUser(payload.user);
+            notifyReskinDataSync();
+          }
+        })
+        .catch(() => {
+          // Bỏ qua khi offline
+        });
+    }
+  }, [router, isServerAuthenticated, markSessionVerified]);
 
-      if (cancelled) return;
-
-      // 3. Kiểm tra luồng khảo sát da
-      const quizState = getQuizFlowState();
-      if (quizState === null) {
-        if (hasSkinId) {
-          markQuizCompleted();
-        } else {
-          router.replace('/skin-quiz');
-          return;
-        }
-      }
-
-      if (!cancelled) {
-        markSessionVerified();
-        setAllowed(true);
-      }
-    };
-
-    void verifyAccess();
-    return () => {
-      cancelled = true;
-    };
-  }, [router, isServerAuthenticated, hasSkinId, markSessionVerified]);
-
-  if (!allowed) {
-    return (
-      <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-canvas text-center">
-        <LoaderCircle className="size-6 animate-spin text-jade-700" aria-hidden="true" />
-        <p className="text-sm font-semibold text-slate-500">Đang kiểm tra phiên đăng nhập ReSkin…</p>
-      </div>
-    );
-  }
+  if (redirecting) return null;
 
   return <>{children}</>;
 }

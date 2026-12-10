@@ -177,25 +177,37 @@
   }
 
   /* Hoạt ảnh mở đầu ReSkin 5.0 giây chuẩn 60Hz GPU-composited (chỉ dùng transform & opacity) */
-  .reskin-intro-overlay {
+  .reskin-intro-bg {
     will-change: opacity;
-    animation: reskin-intro-overlay-kf 5000ms linear forwards;
+    animation: reskin-intro-bg-kf 5000ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .reskin-intro-wordmark {
+    will-change: transform, opacity;
+    backface-visibility: hidden;
+    animation: reskin-intro-wordmark-kf 5000ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
   .reskin-intro-cluster {
     will-change: transform, opacity;
     backface-visibility: hidden;
     animation: reskin-intro-cluster-kf 5000ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
+  .reskin-intro-float {
+    will-change: transform;
+    backface-visibility: hidden;
+    animation: reskin-intro-float-kf 2200ms ease-in-out infinite;
+  }
   .reskin-intro-bubble {
     will-change: transform, opacity;
     backface-visibility: hidden;
+    transform-origin: bottom left;
     animation: reskin-intro-bubble-kf 5000ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
 }
 
-@keyframes reskin-intro-overlay-kf {
+/* 0.0s–4.5s: Nền xanh ReSkin hiện rõ -> 4.5s–5.0s (90%–100%): Mờ dần lộ màn hình 2 thẻ */
+@keyframes reskin-intro-bg-kf {
   0%,
-  94% {
+  90% {
     opacity: 1;
   }
   100% {
@@ -203,59 +215,87 @@
   }
 }
 
-@keyframes reskin-intro-cluster-kf {
-  0% {
-    opacity: 0;
-    transform: translate3d(-72vw, 34px, 0) rotate(-14deg) scale(0.84);
+/* Chữ nền khổ lớn RESKIN tan nhẹ sau cùng ở 4.65s–5.0s giống video mẫu */
+@keyframes reskin-intro-wordmark-kf {
+  0%,
+  92% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
-  8% {
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+}
+
+/* 0.0s–0.6s chờ mép trái -> 0.6s–1.7s bay vào tâm -> 1.7s–3.7s nhịp tại tâm -> 3.7s–4.5s lướt ra mép phải */
+@keyframes reskin-intro-cluster-kf {
+  0%,
+  12% {
+    opacity: 0;
+    transform: translate3d(-110vw, 18px, 0) rotate(-10deg) scale(0.92);
+  }
+  16% {
     opacity: 1;
   }
-  32% {
+  26% {
+    opacity: 1;
+    transform: translate3d(18px, -6px, 0) rotate(5deg) scale(1.02);
+  }
+  34% {
     opacity: 1;
     transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
   }
-  46% {
+  54% {
     opacity: 1;
-    transform: translate3d(0, -10px, 0) rotate(2.2deg) scale(1.02);
+    transform: translate3d(0, -8px, 0) rotate(1.6deg) scale(1.015);
   }
-  61% {
+  74% {
     opacity: 1;
-    transform: translate3d(0, 4px, 0) rotate(-1.8deg) scale(1);
+    transform: translate3d(0, 0, 0) rotate(-1deg) scale(1);
   }
-  76% {
+  78% {
     opacity: 1;
-    transform: translate3d(0, -4px, 0) rotate(1deg) scale(1);
+    transform: translate3d(-10px, 2px, 0) rotate(-3deg) scale(0.99);
   }
-  94% {
-    opacity: 0;
-    transform: translate3d(76vw, -28px, 0) rotate(14deg) scale(0.88);
-  }
+  90%,
   100% {
     opacity: 0;
-    transform: translate3d(84vw, -34px, 0) rotate(16deg) scale(0.84);
+    transform: translate3d(115vw, -12px, 0) rotate(12deg) scale(0.92);
   }
 }
 
+/* Nhịp lơ lửng 60Hz nhẹ nhàng cho cụm mỹ phẩm 3D */
+@keyframes reskin-intro-float-kf {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+/* 1.7s–3.7s (34%–74%): Bong bóng thoại bật nảy scale(0.6 -> 1.04 -> 1), giữ 2 giây rồi thu nhỏ mờ dần ở 3.7s–4.0s */
 @keyframes reskin-intro-bubble-kf {
   0%,
-  30% {
+  33% {
     opacity: 0;
-    transform: translate3d(0, 20px, 0) scale(0.72);
+    transform: translate3d(-8px, 14px, 0) scale(0.6);
   }
-  37% {
+  39% {
     opacity: 1;
-    transform: translate3d(0, -5px, 0) scale(1.04);
+    transform: translate3d(0, -3px, 0) scale(1.04);
   }
-  42%,
+  43%,
   74% {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
   }
-  82%,
+  80%,
   100% {
     opacity: 0;
-    transform: translate3d(20px, -12px, 0) scale(0.92);
+    transform: translate3d(12px, -8px, 0) scale(0.85);
   }
 }
 
@@ -299,9 +339,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *:not([data-intro-anim="true"]),
+  *:not([data-intro-anim="true"])::before,
+  *:not([data-intro-anim="true"])::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;

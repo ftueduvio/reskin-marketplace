@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { CompactCatalogItem } from '@/lib/data/marketplace';
+import { useReskinData } from '@/components/shared/ReskinDataContext';
 
 const STORAGE_KEY = 'reskin_compare_ids_v1';
 export const MAX_COMPARE_ITEMS = 3;
@@ -26,11 +27,13 @@ interface CompareContextValue {
 const CompareContext = createContext<CompareContextValue | null>(null);
 
 interface CompareProviderProps {
-  readonly catalog: readonly CompactCatalogItem[];
+  readonly catalog?: readonly CompactCatalogItem[];
   readonly children: React.ReactNode;
 }
 
-export function CompareProvider({ catalog, children }: CompareProviderProps) {
+export function CompareProvider({ catalog: propCatalog, children }: CompareProviderProps) {
+  const { compactCatalog } = useReskinData();
+  const catalog = propCatalog ?? compactCatalog;
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);

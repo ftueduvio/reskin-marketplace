@@ -37,6 +37,7 @@ import { cn, formatVnd } from '@/lib/utils';
 import { BarcodeScannerModal } from '@/components/skin-tech/BarcodeScannerModal';
 import { InciTagEditor } from '@/components/skin-tech/InciTagEditor';
 import { PaoProgress } from '@/components/skin-tech/PaoProgress';
+import { useReskinData } from '@/components/shared/ReskinDataContext';
 import { VolumeProgress } from './VolumeProgress';
 
 interface SellProductFormProps {
@@ -66,6 +67,7 @@ function inferProductCategory(slug: CategorySlug, current: ProductCategory): Pro
 }
 
 export function SellProductForm({ referenceDate }: SellProductFormProps) {
+  const { profile, prependOptimisticProduct, syncNow } = useReskinData();
   // Bước 1: Thông tin sản phẩm
   const [title, setTitle] = useState('');
   const [brand, setBrand] = useState('');
@@ -398,6 +400,59 @@ export function SellProductForm({ referenceDate }: SellProductFormProps) {
         setError(res.error);
         return;
       }
+
+      // Cập nhật lạc quan vào kho RAM toàn cục để sản phẩm mới hiện ngay ở đầu trang / (0ms)
+      prependOptimisticProduct({
+        id: res.data.id,
+        seller_id: profile.id,
+        title,
+        brand,
+        category_slug: categorySlug,
+        product_category: productCategory,
+        undertone: productCategory === 'skincare_liquid' ? 'None' : undertone,
+        inci_ingredients: [...inci],
+        key_highlights: [
+          VOLUME_TIER_LABELS[volumeTier],
+          res.data.is_verified ? '3 mức an toàn' : 'Ví bảo chứng ReSkin',
+          `Nhận tại ${meetupArea}`,
+        ],
+        price,
+        original_price: originalPrice > price ? originalPrice : null,
+        total_capacity_ml: totalCapacity,
+        remaining_capacity_ml: remainingCapacity,
+        volume_tier: volumeTier,
+        is_opened: isOpened,
+        opened_at: isOpened ? openedAt : null,
+        expiry_date: expiryDate,
+        pao_months: paoMonths,
+        pass_reason: passReason,
+        meetup_area: meetupArea,
+        cover_photo_url: coverPhotoUrl,
+        verification_photo_url: verificationPhotoUrl,
+        invoice_url: invoiceUrl,
+        batch_code_url: batchCodeUrl,
+        batch_code_text: batchCodeText.trim() || null,
+        retailer_source: retailerSource.trim() || null,
+        is_verified: res.data.is_verified,
+        status: 'available',
+        created_at: new Date().toISOString(),
+        seller: {
+          id: profile.id,
+          full_name: profile.full_name,
+          avatar_url: profile.avatar_url,
+          campus_area: profile.campus_area,
+          trust_score: profile.trust_score,
+          completed_orders_count: profile.completed_orders_count,
+          total_orders_count: profile.total_orders_count,
+          completion_rate: 100,
+          avg_packing_minutes: profile.avg_packing_minutes,
+          is_banned: profile.is_banned,
+          review_tags: [],
+          review_count: 0,
+          created_at: profile.created_at,
+        },
+      });
+      syncNow();
 
       setCreatedResult({
         id: res.data.id,
@@ -933,7 +988,7 @@ export function SellProductForm({ referenceDate }: SellProductFormProps) {
               />
             </label>
             <label className="block text-xs font-bold text-slate-600">
-              Khu vực bàn giao trực tiếp qua mã QR
+              Khu vực nhận hàng trực tiếp
               <select
                 value={meetupArea}
                 onChange={(e) => setMeetupArea(e.target.value)}

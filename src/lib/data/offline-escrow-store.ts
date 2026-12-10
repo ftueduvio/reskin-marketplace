@@ -54,18 +54,6 @@ function createInitialVouchers(now: Date): VoucherRow[] {
   const created = now.toISOString();
   return [
     {
-      code: 'FREESHIP12',
-      description: 'Ưu đãi 12.000đ cho đơn bàn giao trực tiếp QR Handshake từ 50.000đ tại ĐH FTU.',
-      discount_type: 'fixed',
-      discount_value: 12_000,
-      max_discount_amount: 12_000,
-      min_order_amount: 50_000,
-      allowed_delivery_method: 'qr_handshake',
-      expires_at: future180,
-      is_active: true,
-      created_at: created,
-    },
-    {
       code: 'SHIPZERO16',
       description: 'Miễn 100% phí vận chuyển liên kết (16.000đ) cho đơn giao hàng từ 150.000đ.',
       discount_type: 'freeship',
