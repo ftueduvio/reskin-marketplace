@@ -16,7 +16,7 @@ const VERIFICATION_LAYERS = [
     icon: ReceiptText,
     title: 'Hóa đơn mua chính hãng',
     description:
-      'Xác nhận nguồn gốc từ gian hàng uy tín (Shopee Mall, Hasaki, Guardian, Watsons...).',
+      'Xác nhận nguồn gốc từ gian hàng uy tín như Shopee Mall, Hasaki, Guardian hoặc Watsons.',
   },
   {
     step: '2',

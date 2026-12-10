@@ -2,7 +2,7 @@
 
 import { memo } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, Check, Heart, MapPin, Plus } from 'lucide-react';
+import { AlertTriangle, Check, Heart, MapPin, Plus, ShieldCheck } from 'lucide-react';
 import type { MarketplaceProduct } from '@/lib/data/marketplace';
 import type { CompatibilityResult } from '@/lib/domain/compatibility';
 import type { RoutineConflict } from '@/lib/domain/conflict';
@@ -11,6 +11,7 @@ import { CATEGORY_LABELS, VOLUME_TIER_LABELS } from '@/lib/marketplace-constants
 import { UNDERTONE_CHIP_LABEL_VI } from '@/lib/skin-profile-options';
 import { cn, formatVnd } from '@/lib/utils';
 import { CompatibilityRing } from './CompatibilityRing';
+import { CategoryIllustrationIcon, ProofMiniPreview } from './CosmeticVisuals';
 import { ProductThumbnail } from './ProductThumbnail';
 import { VerifiedBadge } from './VerifiedBadge';
 
@@ -33,6 +34,7 @@ export interface MarketplaceProductCardProps {
   readonly compared: boolean;
   readonly onToggleSave: (productId: string) => void;
   readonly onToggleCompare: (productId: string) => void;
+  readonly onOpenAuthenticity: (product: MarketplaceProduct) => void;
 }
 
 /**
@@ -51,6 +53,7 @@ export const MarketplaceProductCard = memo(function MarketplaceProductCard({
   compared,
   onToggleSave,
   onToggleCompare,
+  onOpenAuthenticity,
 }: MarketplaceProductCardProps) {
   const discountPct =
     product.original_price && product.original_price > product.price
@@ -110,7 +113,10 @@ export const MarketplaceProductCard = memo(function MarketplaceProductCard({
                   </span>
                 )}
                 <span>·</span>
-                <span>{CATEGORY_LABELS[product.category_slug]}</span>
+                <span className="inline-flex items-center gap-1 text-slate-600">
+                  <CategoryIllustrationIcon categorySlug={product.category_slug} className="size-3.5" />
+                  {CATEGORY_LABELS[product.category_slug]}
+                </span>
                 <span>·</span>
                 <span className="inline-flex items-center gap-0.5 text-slate-500">
                   <MapPin className="size-3" aria-hidden="true" />
@@ -192,6 +198,54 @@ export const MarketplaceProductCard = memo(function MarketplaceProductCard({
               </span>
             </div>
           )}
+
+          {/* Dải 3 ảnh chứng thực thu nhỏ 28×28 + Nút Nhận biết hàng giả */}
+          <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onOpenAuthenticity(product);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-jade-200 bg-forest-50/75 px-3 py-1.5 text-xs font-bold text-forest-900 transition-colors hover:border-jade-600 hover:bg-jade-50"
+            >
+              <ShieldCheck className="size-3.5 shrink-0 text-jade-700" aria-hidden="true" />
+              Nhận biết hàng giả
+            </button>
+
+            <Link
+              href={`/products/${product.id}`}
+              data-no-press="true"
+              aria-label="Xem bộ ảnh chứng thực sản phẩm"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-slate-50/70 px-2 py-1 transition-colors hover:border-jade-300 hover:bg-white"
+            >
+              <span className="inline-flex items-center gap-1">
+                <ProofMiniPreview
+                  kind="flash"
+                  categorySlug={product.category_slug}
+                  photoUrl={product.verification_photo_url ?? product.cover_photo_url}
+                  verified={Boolean(product.verification_photo_url || product.cover_photo_url)}
+                  size="sm"
+                />
+                <ProofMiniPreview
+                  kind="batch"
+                  categorySlug={product.category_slug}
+                  verified={Boolean(product.batch_code_url || product.batch_code_text)}
+                  size="sm"
+                />
+                <ProofMiniPreview
+                  kind="invoice"
+                  categorySlug={product.category_slug}
+                  verified={Boolean(product.invoice_url)}
+                  size="sm"
+                />
+              </span>
+              <span className="hidden text-[11px] font-semibold text-slate-600 sm:inline">
+                Ảnh chứng thực
+              </span>
+            </Link>
+          </div>
         </div>
 
         {/* Cột phải trong thẻ: Điểm Độ hợp da + Giá + Nút hành động */}
@@ -221,12 +275,17 @@ export const MarketplaceProductCard = memo(function MarketplaceProductCard({
             </Link>
             <button
               type="button"
-              onClick={() => onToggleCompare(product.id)}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onToggleCompare(product.id);
+              }}
+              aria-pressed={compared}
               className={cn(
                 'rs-btn-sm flex-1 rounded-xl border font-semibold sm:w-full',
                 compared
-                  ? 'border-jade-200 bg-jade-50 text-jade-800'
-                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                  ? 'border-jade-600 bg-jade-50 text-jade-800 ring-1 ring-jade-600/30'
+                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
               )}
             >
               {compared ? (

@@ -1,6 +1,14 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { CompactCatalogItem } from '@/lib/data/marketplace';
 import { useReskinData } from '@/components/shared/ReskinDataContext';
 
@@ -12,6 +20,7 @@ interface CompareContextValue {
   readonly compareItems: readonly CompactCatalogItem[];
   readonly catalog: readonly CompactCatalogItem[];
   readonly isAddModalOpen: boolean;
+  readonly isCompareModalOpen: boolean;
   readonly isTrayCollapsed: boolean;
   readonly limitWarning: string | null;
   readonly isInCompare: (id: string) => boolean;
@@ -21,6 +30,8 @@ interface CompareContextValue {
   readonly clearCompare: () => void;
   readonly openAddModal: () => void;
   readonly closeAddModal: () => void;
+  readonly openCompareModal: () => void;
+  readonly closeCompareModal: () => void;
   readonly toggleTrayCollapsed: () => void;
 }
 
@@ -34,11 +45,14 @@ interface CompareProviderProps {
 export function CompareProvider({ catalog: propCatalog, children }: CompareProviderProps) {
   const { compactCatalog } = useReskinData();
   const catalog = propCatalog ?? compactCatalog;
+
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isCompareModalOpen, setIsCompareModalOpen] = useState(false);
   const [isTrayCollapsed, setIsTrayCollapsed] = useState(false);
   const [limitWarning, setLimitWarning] = useState<string | null>(null);
+  const didHydrateRef = useRef(false);
 
   const catalogMap = useMemo(() => {
     const map = new Map<string, CompactCatalogItem>();
@@ -48,24 +62,26 @@ export function CompareProvider({ catalog: propCatalog, children }: CompareProvi
     return map;
   }, [catalog]);
 
-  // Nạp danh sách so sánh từ localStorage khi mount
+  // Nạp danh sách so sánh từ localStorage ĐÚNG 1 LẦN khi mount (không ghi đè khi catalog đồng bộ ngầm)
   useEffect(() => {
+    if (didHydrateRef.current) return;
+    didHydrateRef.current = true;
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed: unknown = JSON.parse(raw);
         if (Array.isArray(parsed)) {
           const valid = parsed
-            .filter((id): id is string => typeof id === 'string' && catalogMap.has(id))
+            .filter((id): id is string => typeof id === 'string' && id.length > 0)
             .slice(0, MAX_COMPARE_ITEMS);
           setCompareIds(valid);
         }
       }
     } catch {
-      // bỏ qua khi trình duyệt chặn storage
+      // Bỏ qua khi trình duyệt chặn storage
     }
     setHydrated(true);
-  }, [catalogMap]);
+  }, []);
 
   // Lưu mỗi khi danh sách thay đổi
   useEffect(() => {
@@ -73,7 +89,7 @@ export function CompareProvider({ catalog: propCatalog, children }: CompareProvi
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(compareIds));
     } catch {
-      // bỏ qua
+      // Bỏ qua
     }
   }, [compareIds, hydrated]);
 
@@ -94,7 +110,9 @@ export function CompareProvider({ catalog: propCatalog, children }: CompareProvi
         return prev;
       }
       if (prev.length >= MAX_COMPARE_ITEMS) {
-        setLimitWarning(`Khay so sánh tối đa ${MAX_COMPARE_ITEMS} sản phẩm. Hãy bỏ bớt 1 món trước khi thêm.`);
+        setLimitWarning(
+          `Khay so sánh tối đa ${MAX_COMPARE_ITEMS} sản phẩm. Hãy bỏ bớt 1 món trước khi thêm.`
+        );
         return prev;
       }
       added = true;
@@ -116,9 +134,12 @@ export function CompareProvider({ catalog: propCatalog, children }: CompareProvi
         return prev.filter((item) => item !== id);
       }
       if (prev.length >= MAX_COMPARE_ITEMS) {
-        setLimitWarning(`Khay so sánh tối đa ${MAX_COMPARE_ITEMS} sản phẩm. Hãy bỏ bớt 1 món trước khi thêm.`);
+        setLimitWarning(
+          `Khay so sánh tối đa ${MAX_COMPARE_ITEMS} sản phẩm. Hãy bỏ bớt 1 món trước khi thêm.`
+        );
         return prev;
       }
+      setLimitWarning(null);
       setIsTrayCollapsed(false);
       return [...prev, id];
     });
@@ -128,6 +149,12 @@ export function CompareProvider({ catalog: propCatalog, children }: CompareProvi
     setCompareIds([]);
     setLimitWarning(null);
   }, []);
+
+  const openAddModal = useCallback(() => setIsAddModalOpen(true), []);
+  const closeAddModal = useCallback(() => setIsAddModalOpen(false), []);
+  const openCompareModal = useCallback(() => setIsCompareModalOpen(true), []);
+  const closeCompareModal = useCallback(() => setIsCompareModalOpen(false), []);
+  const toggleTrayCollapsed = useCallback(() => setIsTrayCollapsed((v) => !v), []);
 
   const compareItems = useMemo(
     () =>
@@ -143,6 +170,7 @@ export function CompareProvider({ catalog: propCatalog, children }: CompareProvi
       compareItems,
       catalog,
       isAddModalOpen,
+      isCompareModalOpen,
       isTrayCollapsed,
       limitWarning,
       isInCompare,
@@ -150,15 +178,18 @@ export function CompareProvider({ catalog: propCatalog, children }: CompareProvi
       removeFromCompare,
       toggleCompare,
       clearCompare,
-      openAddModal: () => setIsAddModalOpen(true),
-      closeAddModal: () => setIsAddModalOpen(false),
-      toggleTrayCollapsed: () => setIsTrayCollapsed((v) => !v),
+      openAddModal,
+      closeAddModal,
+      openCompareModal,
+      closeCompareModal,
+      toggleTrayCollapsed,
     }),
     [
       compareIds,
       compareItems,
       catalog,
       isAddModalOpen,
+      isCompareModalOpen,
       isTrayCollapsed,
       limitWarning,
       isInCompare,
@@ -166,6 +197,11 @@ export function CompareProvider({ catalog: propCatalog, children }: CompareProvi
       removeFromCompare,
       toggleCompare,
       clearCompare,
+      openAddModal,
+      closeAddModal,
+      openCompareModal,
+      closeCompareModal,
+      toggleTrayCollapsed,
     ]
   );
 

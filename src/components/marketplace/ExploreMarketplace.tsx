@@ -27,7 +27,9 @@ import {
 } from '@/lib/marketplace-constants';
 import { getQuizFlowState, type QuizFlowState } from '@/lib/skin-quiz-storage';
 import { cn, formatProductTitle, formatVnd } from '@/lib/utils';
+import { AuthenticityGuideModal } from './AuthenticityGuideModal';
 import { MAX_COMPARE_ITEMS, useCompare } from './CompareContext';
+import { CategoryIllustrationIcon } from './CosmeticVisuals';
 import { MarketplaceProductCard } from './MarketplaceProductCard';
 import { ProductThumbnail } from './ProductThumbnail';
 
@@ -140,8 +142,44 @@ export function ExploreMarketplace({
     setQuizFlowState(getQuizFlowState());
   }, []);
 
-  const { compareItems, isInCompare, toggleCompare, removeFromCompare, clearCompare, openAddModal } =
-    useCompare();
+  const {
+    compareItems,
+    limitWarning,
+    isInCompare,
+    toggleCompare,
+    removeFromCompare,
+    clearCompare,
+    openAddModal,
+    openCompareModal,
+  } = useCompare();
+
+  const [authenticityProduct, setAuthenticityProduct] = useState<MarketplaceProduct | null>(null);
+  const [compareGuideNotice, setCompareGuideNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (compareItems.length > 0 && compareGuideNotice) {
+      setCompareGuideNotice(null);
+    }
+  }, [compareItems.length, compareGuideNotice]);
+
+  const handleOpenAuthenticity = useCallback((product: MarketplaceProduct) => {
+    setAuthenticityProduct(product);
+  }, []);
+
+  const handleCloseAuthenticity = useCallback(() => {
+    setAuthenticityProduct(null);
+  }, []);
+
+  const handleOpenCompareClick = () => {
+    if (compareItems.length === 0) {
+      setCompareGuideNotice(
+        'Bạn chưa chọn sản phẩm nào. Hãy bấm “+ So sánh” trên ít nhất 1 thẻ sản phẩm hoặc bấm dấu + để chọn nhanh.'
+      );
+      return;
+    }
+    setCompareGuideNotice(null);
+    openCompareModal();
+  };
 
   const effectiveRoutineItems = useMemo(
     () => buildEffectiveRoutineItems(cabinetItems, digitalSkinId),
@@ -410,13 +448,14 @@ export function ExploreMarketplace({
                     type="button"
                     onClick={() => toggleCategory(slug)}
                     className={cn(
-                      'rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition',
+                      'inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-colors',
                       active
                         ? 'border-jade-700 bg-jade-50 text-jade-800'
                         : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
                     )}
                   >
-                    {CATEGORY_LABELS[slug]}
+                    <CategoryIllustrationIcon categorySlug={slug} className="size-4" />
+                    <span>{CATEGORY_LABELS[slug]}</span>
                   </button>
                 );
               })}
@@ -560,7 +599,7 @@ export function ExploreMarketplace({
                   <span className="tabular-nums text-jade-700">{filteredItems.length}</span> sản phẩm phù hợp bộ lọc
                 </p>
                 <p className="text-xs text-slate-500">
-                  Xếp hạng tự động theo độ tương thích làn da & xác thực 3 điểm
+                  Xếp hạng tự động theo độ tương thích làn da & xác thực 3 mức an toàn
                 </p>
               </div>
               <label className="flex items-center gap-2 text-xs font-semibold text-slate-500">
@@ -576,6 +615,29 @@ export function ExploreMarketplace({
                   <option value="newest">Mới đăng nhất</option>
                 </select>
               </label>
+            </div>
+
+            {/* Thanh danh mục nhanh kèm biểu tượng minh họa mỹ phẩm */}
+            <div className="mt-3 flex items-center gap-1.5 overflow-x-auto border-t border-slate-100 pt-3 scrollbar-none">
+              {CATEGORY_ORDER.map((slug) => {
+                const active = selectedCategories.includes(slug);
+                return (
+                  <button
+                    key={`bar-${slug}`}
+                    type="button"
+                    onClick={() => toggleCategory(slug)}
+                    className={cn(
+                      'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition-colors',
+                      active
+                        ? 'border-forest-900 bg-forest-900 text-white'
+                        : 'border-slate-200/90 bg-slate-50/75 text-slate-700 hover:border-jade-600 hover:bg-white'
+                    )}
+                  >
+                    <CategoryIllustrationIcon categorySlug={slug} className="size-4" />
+                    <span>{CATEGORY_LABELS[slug]}</span>
+                  </button>
+                );
+              })}
             </div>
 
             {hasActiveFilters && (
@@ -688,6 +750,7 @@ export function ExploreMarketplace({
                   compared={isInCompare(entry.product.id)}
                   onToggleSave={handleToggleSave}
                   onToggleCompare={toggleCompare}
+                  onOpenAuthenticity={handleOpenAuthenticity}
                 />
               ))}
             </ul>
@@ -763,18 +826,36 @@ export function ExploreMarketplace({
               </div>
             )}
 
+            {(limitWarning || compareGuideNotice) && (
+              <p
+                role="status"
+                className="mt-2.5 rounded-xl border border-amber-200/80 bg-amber-50 px-3 py-2 text-[11px] font-medium leading-relaxed text-amber-900"
+              >
+                {limitWarning ?? compareGuideNotice}
+              </p>
+            )}
+
             <div className="mt-3 flex gap-2">
-              <Link
-                href="/compare"
+              <button
+                type="button"
+                onClick={handleOpenCompareClick}
                 className={cn(
-                  'rs-btn-sm flex-1 text-center',
-                  compareItems.length >= 2 ? 'rs-btn-primary' : 'rs-btn-outline'
+                  'rs-btn-sm flex-1 justify-center text-center',
+                  compareItems.length >= 1 ? 'rs-btn-primary' : 'rs-btn-outline'
                 )}
               >
                 Mở bảng so sánh
-              </Link>
+              </button>
               {compareItems.length < MAX_COMPARE_ITEMS && (
-                <button type="button" onClick={openAddModal} className="rs-btn-outline rs-btn-sm">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCompareGuideNotice(null);
+                    openAddModal();
+                  }}
+                  aria-label="Chọn thêm sản phẩm để so sánh"
+                  className="rs-btn-outline rs-btn-sm"
+                >
                   <Plus className="size-3.5" aria-hidden="true" />
                 </button>
               )}
@@ -782,6 +863,12 @@ export function ExploreMarketplace({
           </section>
         </aside>
       </div>
+
+      {/* Cửa sổ Hướng dẫn phân biệt thật - giả theo từng sản phẩm */}
+      <AuthenticityGuideModal
+        product={authenticityProduct}
+        onClose={handleCloseAuthenticity}
+      />
     </div>
   );
 }

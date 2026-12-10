@@ -1,11 +1,11 @@
 'use client';
 
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowRight, ChevronDown, ChevronUp, GitCompareArrows, Plus, X } from 'lucide-react';
 import { formatProductTitle, formatVnd } from '@/lib/utils';
 import { MAX_COMPARE_ITEMS, useCompare } from './CompareContext';
 import { AddCompareModal } from './AddCompareModal';
+import { CompareModal } from './CompareModal';
 import { ProductThumbnail } from './ProductThumbnail';
 
 /**
@@ -20,6 +20,7 @@ export function StickyCompareTray() {
     removeFromCompare,
     clearCompare,
     openAddModal,
+    openCompareModal,
     toggleTrayCollapsed,
   } = useCompare();
 
@@ -28,6 +29,7 @@ export function StickyCompareTray() {
   return (
     <>
       <AddCompareModal />
+      <CompareModal />
 
       {compareItems.length > 0 && pathname !== '/compare' && (
         <div
@@ -64,10 +66,14 @@ export function StickyCompareTray() {
 
               <div className="flex items-center gap-2">
                 {isTrayCollapsed && (
-                  <Link href="/compare" className="rs-btn-primary rs-btn-sm">
+                  <button
+                    type="button"
+                    onClick={openCompareModal}
+                    className="rs-btn-primary rs-btn-sm"
+                  >
                     So sánh ngay
                     <ArrowRight className="size-3.5" aria-hidden="true" />
-                  </Link>
+                  </button>
                 )}
                 <button
                   type="button"
@@ -133,13 +139,14 @@ export function StickyCompareTray() {
                   </button>
                 ))}
 
-                <Link
-                  href="/compare"
+                <button
+                  type="button"
+                  onClick={openCompareModal}
                   className="rs-btn-primary h-[58px] whitespace-nowrap px-5"
                 >
                   So sánh ngay
                   <ArrowRight className="size-4" aria-hidden="true" />
-                </Link>
+                </button>
               </div>
             )}
           </div>

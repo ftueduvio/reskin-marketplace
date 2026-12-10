@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useCallback, useState, useTransition } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle,
@@ -18,6 +18,7 @@ import {
   PackageCheck,
   Plus,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
   Tag,
 } from 'lucide-react';
@@ -36,8 +37,15 @@ import { UNDERTONE_CHIP_LABEL_VI } from '@/lib/skin-profile-options';
 import { cn, formatProductTitle, formatVnd } from '@/lib/utils';
 import { Modal } from '@/components/ui/Modal';
 import { PaoProgress } from '@/components/skin-tech/PaoProgress';
+import { AuthenticityComparisonTable } from './AuthenticityComparisonTable';
+import { AuthenticityGuideModal } from './AuthenticityGuideModal';
 import { CompatibilityRing } from './CompatibilityRing';
 import { useCompare } from './CompareContext';
+import {
+  AuthenticityFeatureArtwork,
+  CategoryIllustrationIcon,
+  ProofMiniPreview,
+} from './CosmeticVisuals';
 import { ProductThumbnail } from './ProductThumbnail';
 import { VerifiedBadge } from './VerifiedBadge';
 import { VolumeProgress } from './VolumeProgress';
@@ -50,7 +58,7 @@ interface ProductDetailViewProps {
   readonly initialSaved: boolean;
 }
 
-type GalleryTab = 'cover' | 'verification' | 'batch' | 'invoice';
+type GalleryTab = 'cover' | 'closeup' | 'verification' | 'batch' | 'invoice';
 
 export function ProductDetailView({
   product,
@@ -61,6 +69,8 @@ export function ProductDetailView({
 }: ProductDetailViewProps) {
   const [activeTab, setActiveTab] = useState<GalleryTab>('cover');
   const [zoomOpen, setZoomOpen] = useState(false);
+  const [authenticityOpen, setAuthenticityOpen] = useState(false);
+  const handleCloseAuthenticity = useCallback(() => setAuthenticityOpen(false), []);
   const [inciOpen, setInciOpen] = useState(false);
   const [saved, setSaved] = useState(initialSaved);
   const [, startSaveTransition] = useTransition();
@@ -76,24 +86,40 @@ export function ProductDetailView({
       ? Math.round((1 - product.price / product.original_price) * 100)
       : null;
 
-  const tabs: { id: GalleryTab; label: string; badge: string; hasMedia: boolean }[] = [
-    { id: 'cover', label: 'Ảnh sản phẩm', badge: 'Ảnh thật', hasMedia: Boolean(product.cover_photo_url) },
+  const tabs: {
+    id: GalleryTab;
+    label: string;
+    shortLabel: string;
+    hasMedia: boolean;
+  }[] = [
+    {
+      id: 'cover',
+      label: 'Ảnh tổng thể sản phẩm',
+      shortLabel: 'Tổng thể',
+      hasMedia: Boolean(product.cover_photo_url),
+    },
+    {
+      id: 'closeup',
+      label: 'Ảnh cận cảnh nắp chai & bao bì',
+      shortLabel: 'Nắp & vỏ',
+      hasMedia: true,
+    },
     {
       id: 'verification',
-      label: verificationGuide.tabLabel,
-      badge: 'Kiểm chứng dung tích',
+      label: 'Ảnh soi đèn flash mức dung tích',
+      shortLabel: 'Soi flash',
       hasMedia: Boolean(product.verification_photo_url),
     },
     {
       id: 'batch',
-      label: 'Mã lô sản xuất',
-      badge: product.batch_code_text ?? 'Chưa có mã lô',
+      label: 'Ảnh cận cảnh mã lô & tem chống giả',
+      shortLabel: 'Mã lô & tem',
       hasMedia: Boolean(product.batch_code_url || product.batch_code_text),
     },
     {
       id: 'invoice',
-      label: 'Hóa đơn chính hãng',
-      badge: product.retailer_source ?? 'Chưa cung cấp',
+      label: 'Ảnh hóa đơn mua hàng chính hãng',
+      shortLabel: 'Hóa đơn',
       hasMedia: Boolean(product.invoice_url),
     },
   ];
@@ -120,6 +146,49 @@ export function ProductDetailView({
       );
     }
 
+    if (activeTab === 'closeup') {
+      return (
+        <div
+          className={cn(
+            'relative overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-br from-forest-50 via-white to-jade-50',
+            large ? 'h-[62vh]' : 'aspect-[4/3]'
+          )}
+        >
+          {product.cover_photo_url ? (
+            <img
+              src={product.cover_photo_url}
+              alt={`Cận cảnh nắp chai và bao bì ${cleanTitle}`}
+              className="h-full w-full scale-125 object-cover object-top"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center">
+              <AuthenticityFeatureArtwork
+                visualKey="packaging"
+                categorySlug={product.category_slug}
+                className="size-36 rounded-3xl"
+              />
+            </div>
+          )}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent" />
+          <div className="absolute inset-x-4 bottom-4 flex items-center gap-3 rounded-xl bg-white/95 p-3 shadow-sm">
+            <AuthenticityFeatureArtwork
+              visualKey="packaging"
+              categorySlug={product.category_slug}
+              className="size-12 rounded-xl"
+            />
+            <div className="min-w-0">
+              <p className="text-xs font-extrabold text-forest-900">
+                Cận cảnh nắp chai & bao bì {product.brand}
+              </p>
+              <p className="mt-0.5 text-[11px] text-slate-600">
+                Kiểm tra khớp nắp đóng khít, nét chữ in sắc sảo và tem niêm phong nguyên vẹn.
+              </p>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     if (activeTab === 'verification') {
       return (
         <div
@@ -137,15 +206,15 @@ export function ProductDetailView({
             className="h-full w-full opacity-85"
           />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/20 to-transparent" />
-          <div className="absolute inset-x-4 bottom-4 rounded-xl bg-white/95 p-3.5 shadow-sm backdrop-blur-xs">
+          <div className="absolute inset-x-4 bottom-4 rounded-xl bg-white/95 p-3.5 shadow-sm">
             <p className="text-xs font-extrabold text-forest-900">
-              🔦 {verificationGuide.title}
+              {verificationGuide.title}
             </p>
             <p className="mt-0.5 text-xs text-slate-600">
               Mức dung tích xác nhận:{' '}
               <span className="font-bold tabular-nums text-slate-900">
-                {product.remaining_capacity_ml} / {product.total_capacity_ml} ml (
-                {VOLUME_TIER_LABELS[product.volume_tier]})
+                {product.remaining_capacity_ml} / {product.total_capacity_ml} ml ·{' '}
+                {VOLUME_TIER_LABELS[product.volume_tier]}
               </span>
             </p>
           </div>
@@ -161,14 +230,26 @@ export function ProductDetailView({
             large ? 'h-[54vh]' : 'aspect-[4/3]'
           )}
         >
+          <div className="mb-3 flex items-center gap-2.5">
+            <AuthenticityFeatureArtwork
+              visualKey="batch"
+              categorySlug={product.category_slug}
+              className="size-12 rounded-xl border-white/20"
+            />
+            <AuthenticityFeatureArtwork
+              visualKey="security-seal"
+              categorySlug={product.category_slug}
+              className="size-12 rounded-xl border-white/20"
+            />
+          </div>
           <span className="rs-chip border-white/20 bg-white/10 text-jade-100">
             <FileCheck2 className="size-3.5" aria-hidden="true" />
-            Ảnh cận cảnh Mã lô sản xuất
+            Ảnh cận cảnh mã lô & tem chống giả
           </span>
-          <p className="mt-5 rounded-2xl border border-white/20 bg-white/10 px-6 py-4 font-mono text-2xl font-extrabold tracking-[0.18em] text-white">
+          <p className="mt-4 rounded-2xl border border-white/20 bg-white/10 px-6 py-3.5 font-mono text-2xl font-extrabold tracking-[0.18em] text-white">
             {product.batch_code_text ?? 'CHƯA CUNG CẤP'}
           </p>
-          <p className="mt-4 max-w-sm text-xs leading-relaxed text-slate-300">
+          <p className="mt-3 max-w-sm text-xs leading-relaxed text-slate-300">
             {product.batch_code_url
               ? 'Ảnh mã lô đã được xác thực. Trong 24 giờ kiểm tra hàng, người mua đối chiếu mã dập đáy chai với mã trên.'
               : 'Người bán chưa tải ảnh mã lô sản xuất cho sản phẩm này.'}
@@ -216,54 +297,111 @@ export function ProductDetailView({
   };
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,1fr)]">
-      {/* ================= CỘT TRÁI: TRÌNH KIỂM CHỨNG 3 ĐIỂM & HỒ SƠ NGƯỜI BÁN ================= */}
-      <div className="space-y-5">
-        <section className="rs-card-pad space-y-3" aria-label="Trình kiểm chứng trực quan 3 điểm">
-          <div className="relative">
-            {renderStageVisual(false)}
-            <button
-              type="button"
-              onClick={() => setZoomOpen(true)}
-              className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-xl bg-white/90 px-3 py-1.5 text-xs font-bold text-slate-800 shadow-sm backdrop-blur-xs transition hover:bg-white"
-            >
-              <Maximize2 className="size-3.5" aria-hidden="true" />
-              Phóng to đối chiếu
-            </button>
-          </div>
+    <div className="space-y-6">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,1fr)]">
+        {/* ================= CỘT TRÁI: TRÌNH KIỂM CHỨNG 5 GÓC ẢNH & HỒ SƠ NGƯỜI BÁN ================= */}
+        <div className="space-y-5">
+          <section className="rs-card-pad space-y-3.5" aria-label="Trình kiểm chứng trực quan nhiều góc độ">
+            <div className="relative">
+              {renderStageVisual(false)}
+              <button
+                type="button"
+                onClick={() => setZoomOpen(true)}
+                className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-xl bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-800 shadow-sm transition-colors hover:bg-white"
+              >
+                <Maximize2 className="size-3.5" aria-hidden="true" />
+                Phóng to đối chiếu
+              </button>
+            </div>
 
-          {/* 4 tab góc nhìn kiểm chứng */}
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="tablist" aria-label="Góc nhìn kiểm chứng">
-            {tabs.map((tab) => {
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={cn(
-                    'rounded-xl border px-3 py-2 text-left transition',
-                    active
-                      ? 'border-forest-900 bg-forest-50 ring-1 ring-forest-900'
-                      : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
-                  )}
-                >
-                  <p className="truncate text-xs font-bold text-slate-900">{tab.label}</p>
-                  <p
-                    className={cn(
-                      'mt-0.5 truncate text-[10px] font-medium',
-                      tab.hasMedia ? 'text-jade-700' : 'text-slate-400'
-                    )}
+            {/* Dải 5 ô ảnh thu nhỏ vuông 68px × 68px ngay dưới ảnh chính */}
+            <div
+              className="flex items-start gap-2.5 overflow-x-auto pb-1 scrollbar-none"
+              role="tablist"
+              aria-label="5 góc ảnh sản phẩm và chứng thực"
+            >
+              {tabs.map((tab) => {
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    aria-label={tab.label}
+                    onClick={() => setActiveTab(tab.id)}
+                    className="group flex shrink-0 flex-col items-center gap-1.5 text-center"
                   >
-                    {tab.badge}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-        </section>
+                    <span
+                      className={cn(
+                        'relative block size-[68px] overflow-hidden rounded-xl transition-colors',
+                        active
+                          ? 'border-2 border-forest-900 ring-2 ring-forest-900/15'
+                          : 'border border-slate-200 hover:border-jade-600'
+                      )}
+                    >
+                      {tab.id === 'cover' && (
+                        <ProductThumbnail
+                          src={product.cover_photo_url}
+                          alt={tab.label}
+                          brand={product.brand}
+                          categorySlug={product.category_slug}
+                          productCategory={product.product_category}
+                          className="size-full rounded-none"
+                        />
+                      )}
+                      {tab.id === 'closeup' && (
+                        <ProofMiniPreview
+                          kind="closeup"
+                          categorySlug={product.category_slug}
+                          photoUrl={product.cover_photo_url}
+                          verified={tab.hasMedia}
+                          size="lg"
+                          className="size-full rounded-none border-0"
+                        />
+                      )}
+                      {tab.id === 'verification' && (
+                        <ProofMiniPreview
+                          kind="flash"
+                          categorySlug={product.category_slug}
+                          photoUrl={product.verification_photo_url ?? product.cover_photo_url}
+                          verified={tab.hasMedia}
+                          size="lg"
+                          className="size-full rounded-none border-0"
+                        />
+                      )}
+                      {tab.id === 'batch' && (
+                        <ProofMiniPreview
+                          kind="batch"
+                          categorySlug={product.category_slug}
+                          verified={tab.hasMedia}
+                          size="lg"
+                          className="size-full rounded-none border-0"
+                        />
+                      )}
+                      {tab.id === 'invoice' && (
+                        <ProofMiniPreview
+                          kind="invoice"
+                          categorySlug={product.category_slug}
+                          verified={tab.hasMedia}
+                          size="lg"
+                          className="size-full rounded-none border-0"
+                        />
+                      )}
+                    </span>
+                    <span
+                      className={cn(
+                        'w-[70px] truncate text-[11px] font-bold leading-tight',
+                        active ? 'text-forest-900' : 'text-slate-500 group-hover:text-slate-800'
+                      )}
+                    >
+                      {tab.shortLabel}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
 
         {/* Thẻ Hồ sơ tín nhiệm người bán (Tính năng 4.3) */}
         <section className="rs-card-pad space-y-4" aria-label="Hồ sơ tín nhiệm người bán">
@@ -354,6 +492,7 @@ export function ProductDetailView({
               {product.brand}
             </span>
             <span className="rs-chip border-slate-200 bg-slate-50 text-slate-600">
+              <CategoryIllustrationIcon categorySlug={product.category_slug} className="size-3.5" />
               {CATEGORY_LABELS[product.category_slug]}
             </span>
             {product.undertone !== 'None' && (
@@ -566,7 +705,7 @@ export function ProductDetailView({
 
         {/* Cụm nút hành động chính */}
         <section className="rs-card-pad space-y-3" aria-label="Hành động mua bán">
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={handleToggleSave}
@@ -590,15 +729,16 @@ export function ProductDetailView({
             <button
               type="button"
               onClick={() => toggleCompare(product.id)}
+              aria-pressed={compared}
               className={cn(
-                'rs-btn-outline rs-btn-sm col-span-2 sm:col-span-1',
-                compared && 'border-jade-200 bg-jade-50 text-jade-800'
+                'rs-btn-outline rs-btn-sm',
+                compared && 'border-jade-600 bg-jade-50 text-jade-800 ring-1 ring-jade-600/30'
               )}
             >
               {compared ? (
                 <>
                   <Check className="size-3.5" aria-hidden="true" />
-                  Đang so sánh
+                  Đã chọn so sánh
                 </>
               ) : (
                 <>
@@ -607,26 +747,62 @@ export function ProductDetailView({
                 </>
               )}
             </button>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setAuthenticityOpen(true);
+              }}
+              className="rs-btn-outline rs-btn-sm border-jade-200 bg-forest-50/75 text-forest-900 hover:border-jade-600 hover:bg-jade-50"
+            >
+              <ShieldCheck className="size-3.5 text-jade-700" aria-hidden="true" />
+              Nhận biết hàng giả
+            </button>
           </div>
 
           <Link href={`/checkout/${product.id}`} prefetch={true} className="rs-btn-primary h-12 w-full text-base">
             Đặt mua
           </Link>
-          <p className="text-center text-[11px] text-slate-500">
-            Hoàn tiền 100% nếu sai mô tả
-          </p>
+
+          {/* Dải biểu tượng cam kết trực quan ngay dưới nút Đặt mua */}
+          <div className="grid grid-cols-1 gap-2 rounded-xl border border-slate-200/80 bg-slate-50/75 px-3.5 py-2.5 text-[11px] font-semibold text-slate-700 sm:grid-cols-3">
+            <span className="inline-flex items-center gap-1.5">
+              <CheckCircle2 className="size-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
+              Cam kết chính hãng
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="size-3.5 shrink-0 text-jade-700" aria-hidden="true" />
+              Kiểm chứng thực tế
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Check className="size-3.5 shrink-0 text-forest-900 stroke-[2.5]" aria-hidden="true" />
+              Hoàn tiền 100% nếu sai mô tả
+            </span>
+          </div>
         </section>
       </div>
+      </div>
+
+      {/* Bảng Hướng dẫn phân biệt thật - giả hiển thị trực tiếp dưới thông tin sản phẩm */}
+      <AuthenticityComparisonTable product={product} variant="inline" />
 
       {/* Modal phóng to đối chiếu chứng từ */}
       <Modal
         open={zoomOpen}
         onClose={() => setZoomOpen(false)}
-        title={`Kiểm chứng 3 điểm — ${tabs.find((t) => t.id === activeTab)?.label ?? ''}`}
+        title={`Kiểm chứng trực quan — ${tabs.find((t) => t.id === activeTab)?.label ?? ''}`}
         description={`${product.brand} · ${cleanTitle}`}
       >
         {renderStageVisual(true)}
       </Modal>
+
+      {/* Cửa sổ Hướng dẫn phân biệt thật - giả */}
+      <AuthenticityGuideModal
+        product={authenticityOpen ? product : null}
+        onClose={handleCloseAuthenticity}
+      />
     </div>
   );
 }
